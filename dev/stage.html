@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Sahne</title><style>html,body,#w{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;touch-action:none}</style><div id="w"><canvas></canvas></div>
+<script type="module">
+// Geliştirme aracı: /dev/stage.html?pose=match&ply=0&marks=1&black=1&side=0 ; pose yerine JSON da verilebilir.
+import { Stage, POSES } from "/src/three/stage.ts"; import { startPosition, clone } from "/src/engine/board.ts"; import { apply, legalMoves } from "/src/engine/rules.ts"; import { decode } from "/src/engine/notation.ts"; import { OPENING } from "/src/engine/opening.ts";
+const q = new URLSearchParams(location.search), s = window.stage = new Stage(document.querySelector("canvas"));
+let p = startPosition(); const ply = +(q.get("ply") ?? 0), list = [p]; for (const m of OPENING) list.push(p = apply(p, decode(m)));
+await s.setDay(+(q.get("day") ?? 0) > .5); await s.load(); if (q.get("hour")) s.light(+q.get("hour")); const a = list[Math.floor(ply)], b = list[Math.ceil(ply)]; s.setMoment(a, b, ply % 1 || 1);
+if (q.get("side")) s.setSide(+q.get("side"), a);
+const pose = q.get("pose") ?? "match"; s.setPose(POSES[pose] ?? { ...POSES.match, ...JSON.parse(pose) });
+if (q.get("marks")) { const f = +q.get("marks"); s.setMarks([{ square: f, kind: "selected" }, ...legalMoves(a).filter((m) => m.from === f).map((m) => ({ square: m.to, kind: a.board[m.to] ? "threat" : "move" }))]); }
+if (ply % 1) { const t = performance.now(); (function go() { s.setMoment(a, b, ply % 1, true); if (performance.now() - t < 500) requestAnimationFrame(go); })(); }
+window.play = async (n = 6) => { for (let i = 0; i < n; i++) await s.play(list[i], list[i + 1]); return s.frames.slice(-200); };
+setTimeout(() => (document.title = "hazır"), 700);
+</script>

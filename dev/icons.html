@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Simge üretici</title><style>body{margin:0}</style>
+<script type="module">
+// tools/make-icons.mjs bunu açar: her taşın saydam zeminli, sahne ışığında portresini üretir.
+import * as T from "three"; import { loadModels, ARMIES, KINDS } from "/src/three/pieces.ts"; import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+const S = 384, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const s = new T.Scene(), e = await new HDRLoader().loadAsync("/assets/textures/room.hdr"); e.mapping = T.EquirectangularReflectionMapping; s.environment = e; s.environmentIntensity = .8;
+const k = new T.DirectionalLight(0xfff0dc, 3.2); k.position.set(-3, 4, 5); const rim = new T.DirectionalLight(0xffb070, 2.4); rim.position.set(4, 3, -4); s.add(k, rim);
+const models = await loadModels(); window.icons = {};
+for (const a of ARMIES) for (const kind of KINDS) for (const mode of ["full", "head"]) {
+  const m = models.get(`${a}-${kind}`), o = new T.Mesh(m.geometry, m.material), g = new T.Group(); o.applyMatrix4(m.base); g.add(o); s.add(g);
+  g.rotation.y = ["knight", "camel", "elephant", "picket", "engine", "giraffe"].includes(kind) ? (mode === "head" ? .75 : .95) : -.22; g.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(g, true), c = b.getCenter(new T.Vector3()), z = b.getSize(new T.Vector3());
+  const cam = new T.PerspectiveCamera(12, 1, .1, 60), h = mode === "head" ? Math.max(z.y * .5, .55) : Math.max(z.y, z.x) * 1.04; if (mode === "head") c.set(kind === "giraffe" || kind === "knight" ? c.x : c.x, b.max.y - h * .47, c.z);
+  const d = h / 2 / Math.tan(6 * Math.PI / 180); cam.position.set(c.x, c.y + d * .1, c.z + d); cam.lookAt(c); r.setClearColor(0, 0); r.render(s, cam);
+  window.icons[`${a}-${kind}-${mode}`] = r.domElement.toDataURL("image/png"); s.remove(g);
+}
+document.title = "hazır";
+</script>

@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Taş inceleme</title><style>body{margin:0;background:#2a211b;overflow:hidden}</style>
+<script type="module">
+// Geliştirme aracı: /dev/pieces.html?p=timurid-king,ottoman-king&yaw=0
+import * as T from "three"; import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"; import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+const q = new URLSearchParams(location.search), names = q.get("p").split(","), yaw = +(q.get("yaw") ?? 0) * Math.PI / 180;
+const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight); r.toneMapping = T.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement);
+const s = new T.Scene(), rows = Math.ceil(names.length / 6), cols = Math.min(6, names.length), span = Math.max(cols * 1.25, rows * 1.95 * innerWidth / innerHeight), c = new T.PerspectiveCamera(12, innerWidth / innerHeight, .1, 200);
+const d = span / innerWidth * innerHeight / 2 / Math.tan(6 * Math.PI / 180), cy = .78 - (rows - 1) * .95; c.position.set(0, cy + d * .12, d); c.lookAt(0, cy, 0);
+const e = await new HDRLoader().loadAsync("/assets/textures/room.hdr"); e.mapping = T.EquirectangularReflectionMapping; s.environment = e; s.environmentIntensity = .7; s.background = new T.Color(0x3a3029);
+const k = new T.DirectionalLight(0xfff0dc, 3); k.position.set(-3, 4, 5); s.add(k);
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+await Promise.all(names.map(async (n, i) => { const g = (await L.loadAsync(`/assets/pieces/${n}.glb`)).scene; g.position.set((i % 6 - (cols - 1) / 2) * 1.15, -Math.floor(i / 6) * 1.9, 0); g.rotation.y = yaw; s.add(g); }));
+r.render(s, c); document.title = "hazır";
+</script>

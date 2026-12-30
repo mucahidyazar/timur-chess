@@ -1,0 +1,268 @@
+{
+  "meta": {
+    "description": "Timur satrancı: 112 kare, iki hisar ve 56 taşla oynanan büyük satranç. Bota, arkadaşına veya aynı masadaki rakibine karşı oyna."
+  },
+  "brand": {
+    "first": "Timur",
+    "second": "Satrancı",
+    "full": "Timur Satrancı"
+  },
+  "menu": {
+    "label": "Ana menü",
+    "play": "Oyna",
+    "resume": "Oyuna dön",
+    "online": "Çevrim içi",
+    "rules": "Kurallar",
+    "profile": "Profil"
+  },
+  "bar": {
+    "language": "Dil",
+    "mute": "Sesi kapat",
+    "unmute": "Sesi aç",
+    "toDay": "Gündüze geç",
+    "toNight": "Geceye geç",
+    "watch": "Açılışı izle"
+  },
+  "stage": {
+    "skip": "Geçmek için dokun",
+    "board": "Üç boyutlu Timur satrancı tahtası. Klavye ile oynamak için 2D görünüme geç.",
+    "loading": "Sahne yükleniyor",
+    "placing": "Taşlar diziliyor"
+  },
+  "tour": {
+    "pieces": {
+      "title": "Zürafa, deve, fil",
+      "text": "On iki ayrı taş, her birinin kendi yürüyüşü var. Piyonların bile her biri başka bir taşa dönüşür."
+    },
+    "board": {
+      "title": "112 kare, iki hisar",
+      "text": "On bire on tahtanın iki yanında birer kare taşar. Sıkışan şah rakibin hisarına ulaşırsa savaşı berabere bitirir."
+    },
+    "ankara": {
+      "title": "Ankara, 1402",
+      "text": "Bir yanda Timur'un zırhlı süvarileri, öbür yanda Bayezid'in yeniçerileri. Tarafını seç, komutanını yükselt."
+    },
+    "end": {
+      "title": "Sıra sende",
+      "text": "Bota karşı dene, arkadaşını davet et veya aynı masada oyna.",
+      "action": "Tahtanı kur"
+    }
+  },
+  "common": {
+    "home": "Ana sayfa",
+    "guest": "Misafir",
+    "secondPlayer": "İkinci oyuncu",
+    "bot": "Bot",
+    "draw": "Berabere",
+    "level": "{n}. düzey",
+    "waiting": "Rakip bekleniyor",
+    "leave": "Masadan kalk"
+  },
+  "setup": {
+    "title": "Tahtayı kur",
+    "resume": "Süren oyuna dön",
+    "opponent": "Rakip",
+    "local": "Aynı masada",
+    "strength": "Botun gücü",
+    "army": "Ordun",
+    "timuridsFirst": "Timurlular, önce başlar",
+    "commander": "Komutanın",
+    "unlocks": "{n}. düzeyde açılır",
+    "time": "Süre (oyuncu başına)",
+    "noLimit": "Süresiz",
+    "minutes": "{n} dk",
+    "createRoom": "Oda kur",
+    "start": "Savaşı başlat",
+    "roomCode": "Arkadaşının oda kodu",
+    "join": "Katıl"
+  },
+  "army": {
+    "timurid": "Timurlular",
+    "ottoman": "Osmanlılar"
+  },
+  "botLevel": {
+    "1": "Çırak",
+    "2": "Asker",
+    "3": "Komutan",
+    "4": "Cihangir"
+  },
+  "match": {
+    "disconnected": "Bağlantısı koptu",
+    "thinking": "Düşünüyor",
+    "captured": "Aldığı {n} taş",
+    "moves": "Hamleler",
+    "previous": "Önceki hamle",
+    "next": "Sonraki hamle",
+    "armyWon": "{x} kazandı",
+    "won": "Zafer senin",
+    "lost": "Yenildin",
+    "summary": "{x}, {n} hamle.",
+    "experience": "tecrübe",
+    "levelUp": ", {n}. düzeye çıktın",
+    "newBadge": "Yeni nişan",
+    "acceptRematch": "Rövanşı kabul et",
+    "again": "Yeniden oyna",
+    "viewBoard": "Tahtaya bak",
+    "over": "Oyun bitti.",
+    "waitingOpponent": "Rakibin bekleniyor.",
+    "pastMove": "Geçmiş hamleye bakıyorsun.",
+    "timuridTurn": "Sıra Timurlularda.",
+    "ottomanTurn": "Sıra Osmanlılarda.",
+    "check": "Şah tehdit altında!",
+    "reconnecting": "Yeniden bağlanılıyor.",
+    "view2d": "2D görünüm",
+    "view3d": "3D görünüm",
+    "centre": "Ortala",
+    "undo": "Geri al",
+    "cancel": "Vazgeç",
+    "confirmResign": "Evet, terk et",
+    "keepPlaying": "Sürdür",
+    "resign": "Terk et",
+    "inviteTitle": "Rakibini çağır",
+    "inviteText": "Bu kodu veya bağlantıyı arkadaşına gönder. O katılınca oyun başlar.",
+    "copyLink": "Bağlantıyı kopyala"
+  },
+  "cell": {
+    "board": "Tahta. Ok tuşlarıyla gez, boşlukla seç.",
+    "citadel": "{x} hisarı",
+    "empty": "boş",
+    "move": ", gidilebilir",
+    "threat": ", tehdit altında",
+    "selected": ", seçili"
+  },
+  "reason": {
+    "checkmate": "Şah mat",
+    "stalemate": "Hamlesiz bırakma",
+    "citadel": "Şah rakip hisara sığındı",
+    "quiet": "Uzun süre alış ve piyon hamlesi olmadı",
+    "resign": "Terk",
+    "time": "Süre bitti",
+    "abandon": "Rakip oyundan ayrıldı"
+  },
+  "profile": {
+    "name": "Adın",
+    "nextLevel": "Sonraki düzeye {n} tecrübe",
+    "played": "Oyun",
+    "won": "Zafer",
+    "captures": "Alınan taş",
+    "commanders": "Komutanlar",
+    "badges": "Nişanlar"
+  },
+  "rules": {
+    "board": "Tahta 11 sütun ve 10 satırdır. Sağda 2. satırın, solda 9. satırın yanında birer hisar karesi vardır. Toplam 112 kare eder.",
+    "end": "Oyunun sonu",
+    "mate": "Tek hükümdarı kalan taraf mat olursa kaybeder.",
+    "noMove": "Hamle yapamayan taraf da kaybeder.",
+    "citadel": "En kıdemli hükümdar rakip hisara girerse oyun berabere biter.",
+    "swap": "Şah, tehdit altındayken oyunda bir kez kendi taşlarından biriyle yer değiştirebilir.",
+    "quiet": "140 yarım hamle boyunca taş alınmaz ve piyon oynamazsa oyun berabere sayılır. Bu bir ev kuralıdır."
+  },
+  "piece": {
+    "king": "Şah",
+    "prince": "Şehzade",
+    "adventitious": "Yedek Şah",
+    "general": "Komutan",
+    "vizier": "Vezir",
+    "giraffe": "Zürafa",
+    "picket": "Öncü",
+    "knight": "At",
+    "rook": "Kale",
+    "elephant": "Fil",
+    "camel": "Deve",
+    "engine": "Mancınık"
+  },
+  "pawn": {
+    "prince": "Şehzade piyonu",
+    "general": "Komutan piyonu",
+    "vizier": "Vezir piyonu",
+    "giraffe": "Zürafa piyonu",
+    "picket": "Öncü piyonu",
+    "knight": "At piyonu",
+    "rook": "Kale piyonu",
+    "elephant": "Fil piyonu",
+    "camel": "Deve piyonu",
+    "engine": "Mancınık piyonu",
+    "pawns": "Piyonların piyonu"
+  },
+  "how": {
+    "king": "Her yöne bir kare gider. Rakip hisara girerse oyun berabere biter.",
+    "prince": "Şah gibi gider. Hayatta olduğu sürece şahın düşmesi oyunu bitirmez.",
+    "adventitious": "Şah gibi gider. Kendi hisarına da girip onu savunabilir.",
+    "general": "Çapraz bir kare gider.",
+    "vizier": "Yatay veya dikey bir kare gider.",
+    "giraffe": "Bir çapraz, ardından aynı yönde en az üç düz kare gider. Yolu boş olmalıdır.",
+    "picket": "Çapraz gider, en az iki kare ilerler.",
+    "knight": "L biçiminde gider, taşların üstünden atlar.",
+    "rook": "Yatay ve dikey istediği kadar gider.",
+    "elephant": "Çapraz tam iki kare atlar.",
+    "camel": "Uzun L çizer: bir yana üç, öbür yana bir kare atlar.",
+    "engine": "Yatay veya dikey tam iki kare atlar.",
+    "pawnWaiting": "Son satırda dokunulmaz bekler. Kaçışı olmayan bir taşın veya aynı anda iki taşın önüne inebilir.",
+    "pawnOfPawns": "Bir kare ileri gider, çapraz alır. Son satıra üçüncü varışında yedek şah olur.",
+    "pawn": "Bir kare ileri gider, çapraz alır. Son satırda {x} olur."
+  },
+  "ruler": {
+    "timur": "Emir Timur",
+    "muhammed-sultan": "Muhammed Sultan",
+    "miransah": "Miranşah",
+    "ulug-bey": "Uluğ Bey",
+    "bayezid": "Yıldırım Bayezid",
+    "mehmed": "Çelebi Mehmed",
+    "timurtas": "Timurtaş Paşa",
+    "ali-pasa": "Çandarlı Ali Paşa"
+  },
+  "rulerTitle": {
+    "timur": "Cihangir",
+    "muhammed-sultan": "Veliaht",
+    "miransah": "Batı orduları komutanı",
+    "ulug-bey": "Semerkant'ın bilgini",
+    "bayezid": "Osmanlı sultanı",
+    "mehmed": "Amasya şehzadesi",
+    "timurtas": "Beylerbeyi",
+    "ali-pasa": "Sadrazam"
+  },
+  "badge": {
+    "first": {
+      "name": "İlk sefer",
+      "how": "İlk oyununu bitir"
+    },
+    "win": {
+      "name": "İlk zafer",
+      "how": "Bir oyun kazan"
+    },
+    "streak": {
+      "name": "Yenilmez",
+      "how": "Üst üste üç oyun kazan"
+    },
+    "citadel": {
+      "name": "Hisar sığınağı",
+      "how": "Rakip hisara girerek berabere kal"
+    },
+    "hunter": {
+      "name": "Avcı",
+      "how": "Toplam 100 taş al"
+    },
+    "conqueror": {
+      "name": "Cihangir",
+      "how": "En üst düzey botu yen"
+    },
+    "quick": {
+      "name": "Yıldırım",
+      "how": "40 hamleyi doldurmadan mat et"
+    },
+    "online": {
+      "name": "Meydan okuma",
+      "how": "Çevrim içi bir oyun bitir"
+    }
+  },
+  "notice": {
+    "linkCopied": "Davet bağlantısı kopyalandı.",
+    "link": "Bağlantı: {x}",
+    "botFailed": "Bot yanıt veremedi. Son hamleni geri alıp yeniden dene.",
+    "noRoom": "Bu kodla açık bir oda yok. Kodu denetle veya yeni oda kur.",
+    "otherWindow": "Bu oyun başka bir pencerede açıldı.",
+    "noServer": "Sunucuya ulaşılamadı. Biraz sonra yeniden dene.",
+    "roomFull": "Bu odada iki oyuncu zaten var.",
+    "rejected": "Hamle kabul edilmedi. Tahta sunucuyla eşitlendi."
+  }
+}

@@ -1,0 +1,5 @@
+// Blender meshopt okuyamadığı için pişirilecek modellerin sıkıştırılmamış kopyasını art/raw/bake altına yazar (UV'ler aynı kalır).
+import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@gltf-transform/extensions"; import { dequantize, textureCompress } from "@gltf-transform/functions";
+import { MeshoptDecoder } from "meshoptimizer"; import { mkdirSync } from "node:fs"; import sharp from "sharp";
+await MeshoptDecoder.ready; mkdirSync("art/raw/bake", { recursive: true }); const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder });
+await Promise.all(["timur", "bayezid", "brazier", "canopy"].map(async (n) => { const d = await io.read(`public/assets/hill/${n}.glb`); await d.transform(dequantize(), textureCompress({ encoder: sharp, targetFormat: "png", resize: [512, 512] })); for (const e of d.getRoot().listExtensionsUsed()) if (/meshopt|quantization|webp/i.test(e.extensionName)) e.dispose(); await io.write(`art/raw/bake/${n}.glb`, d); console.log("OK", n); }));

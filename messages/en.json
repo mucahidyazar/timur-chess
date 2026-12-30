@@ -1,0 +1,268 @@
+{
+  "meta": {
+    "description": "Timur chess: the great chess of 112 squares, two citadels and 56 pieces. Play against the bot, a friend online or someone at the same table."
+  },
+  "brand": {
+    "first": "Timur",
+    "second": "Chess",
+    "full": "Timur Chess"
+  },
+  "menu": {
+    "label": "Main menu",
+    "play": "Play",
+    "resume": "Back to game",
+    "online": "Online",
+    "rules": "Rules",
+    "profile": "Profile"
+  },
+  "bar": {
+    "language": "Language",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "toDay": "Switch to day",
+    "toNight": "Switch to night",
+    "watch": "Watch the opening"
+  },
+  "stage": {
+    "skip": "Tap to skip",
+    "board": "Three-dimensional Timur chess board. Switch to the 2D view to play with the keyboard.",
+    "loading": "Loading the scene",
+    "placing": "Setting up the pieces"
+  },
+  "tour": {
+    "pieces": {
+      "title": "Giraffe, camel, elephant",
+      "text": "Twelve different pieces, each with its own way of moving. Even the pawns each promote to a different piece."
+    },
+    "board": {
+      "title": "112 squares, two citadels",
+      "text": "One extra square juts out on each side of the eleven by ten board. A cornered king who reaches the enemy citadel ends the battle in a draw."
+    },
+    "ankara": {
+      "title": "Ankara, 1402",
+      "text": "Timur's armoured horsemen on one side, Bayezid's janissaries on the other. Choose your side and raise your commander."
+    },
+    "end": {
+      "title": "Your turn",
+      "text": "Try the bot, invite a friend, or play at the same table.",
+      "action": "Set up your board"
+    }
+  },
+  "common": {
+    "home": "Home",
+    "guest": "Guest",
+    "secondPlayer": "Second player",
+    "bot": "Bot",
+    "draw": "Draw",
+    "level": "Level {n}",
+    "waiting": "Waiting for opponent",
+    "leave": "Leave the table"
+  },
+  "setup": {
+    "title": "Set up the board",
+    "resume": "Return to your game",
+    "opponent": "Opponent",
+    "local": "Same table",
+    "strength": "Bot strength",
+    "army": "Your army",
+    "timuridsFirst": "Timurids, move first",
+    "commander": "Your commander",
+    "unlocks": "Unlocks at level {n}",
+    "time": "Time (per player)",
+    "noLimit": "No limit",
+    "minutes": "{n} min",
+    "createRoom": "Create a room",
+    "start": "Start the battle",
+    "roomCode": "Your friend's room code",
+    "join": "Join"
+  },
+  "army": {
+    "timurid": "Timurids",
+    "ottoman": "Ottomans"
+  },
+  "botLevel": {
+    "1": "Apprentice",
+    "2": "Soldier",
+    "3": "General",
+    "4": "World Conqueror"
+  },
+  "match": {
+    "disconnected": "Disconnected",
+    "thinking": "Thinking",
+    "captured": "{n, plural, one {# captured piece} other {# captured pieces}}",
+    "moves": "Moves",
+    "previous": "Previous move",
+    "next": "Next move",
+    "armyWon": "{x} win",
+    "won": "Victory is yours",
+    "lost": "You lost",
+    "summary": "{x}, {n, plural, one {# move} other {# moves}}.",
+    "experience": "experience",
+    "levelUp": ", you reached level {n}",
+    "newBadge": "New badge",
+    "acceptRematch": "Accept rematch",
+    "again": "Play again",
+    "viewBoard": "View the board",
+    "over": "The game is over.",
+    "waitingOpponent": "Waiting for your opponent.",
+    "pastMove": "You are viewing a past move.",
+    "timuridTurn": "Timurids to move.",
+    "ottomanTurn": "Ottomans to move.",
+    "check": "The king is in check!",
+    "reconnecting": "Reconnecting.",
+    "view2d": "2D view",
+    "view3d": "3D view",
+    "centre": "Centre",
+    "undo": "Undo",
+    "cancel": "Cancel",
+    "confirmResign": "Yes, resign",
+    "keepPlaying": "Keep playing",
+    "resign": "Resign",
+    "inviteTitle": "Call your opponent",
+    "inviteText": "Send this code or link to a friend. The game starts when they join.",
+    "copyLink": "Copy link"
+  },
+  "cell": {
+    "board": "Board. Move with the arrow keys, select with space.",
+    "citadel": "citadel of the {x}",
+    "empty": "empty",
+    "move": ", can move here",
+    "threat": ", under attack",
+    "selected": ", selected"
+  },
+  "reason": {
+    "checkmate": "Checkmate",
+    "stalemate": "No legal move",
+    "citadel": "The king took refuge in the enemy citadel",
+    "quiet": "Too long without a capture or pawn move",
+    "resign": "Resignation",
+    "time": "Time ran out",
+    "abandon": "Opponent left the game"
+  },
+  "profile": {
+    "name": "Your name",
+    "nextLevel": "{n} experience to the next level",
+    "played": "Games",
+    "won": "Wins",
+    "captures": "Captures",
+    "commanders": "Commanders",
+    "badges": "Badges"
+  },
+  "rules": {
+    "board": "The board has 11 files and 10 ranks. A citadel square sits beside rank 2 on the right and beside rank 9 on the left, making 112 squares.",
+    "end": "How the game ends",
+    "mate": "A side with only one royal piece left loses when it is checkmated.",
+    "noMove": "A side with no legal move also loses.",
+    "citadel": "If the most senior royal piece enters the enemy citadel, the game is a draw.",
+    "swap": "Once per game, a king in check may swap places with one of its own pieces.",
+    "quiet": "The game is a draw after 140 half-moves without a capture or a pawn move. This is a house rule."
+  },
+  "piece": {
+    "king": "King",
+    "prince": "Prince",
+    "adventitious": "Adventitious King",
+    "general": "General",
+    "vizier": "Vizier",
+    "giraffe": "Giraffe",
+    "picket": "Picket",
+    "knight": "Knight",
+    "rook": "Rook",
+    "elephant": "Elephant",
+    "camel": "Camel",
+    "engine": "War Engine"
+  },
+  "pawn": {
+    "prince": "Prince's pawn",
+    "general": "General's pawn",
+    "vizier": "Vizier's pawn",
+    "giraffe": "Giraffe's pawn",
+    "picket": "Picket's pawn",
+    "knight": "Knight's pawn",
+    "rook": "Rook's pawn",
+    "elephant": "Elephant's pawn",
+    "camel": "Camel's pawn",
+    "engine": "War Engine's pawn",
+    "pawns": "Pawn of pawns"
+  },
+  "how": {
+    "king": "Moves one square in any direction. If it enters the enemy citadel, the game is a draw.",
+    "prince": "Moves like the king. While it lives, losing the king does not end the game.",
+    "adventitious": "Moves like the king. It may also enter its own citadel to defend it.",
+    "general": "Moves one square diagonally.",
+    "vizier": "Moves one square along a rank or file.",
+    "giraffe": "Moves one square diagonally, then at least three straight on. Its path must be clear.",
+    "picket": "Moves diagonally, at least two squares.",
+    "knight": "Moves in an L shape and jumps over pieces.",
+    "rook": "Moves any distance along ranks and files.",
+    "elephant": "Jumps exactly two squares diagonally.",
+    "camel": "Makes a long L: jumps three squares one way and one the other.",
+    "engine": "Jumps exactly two squares along a rank or file.",
+    "pawnWaiting": "Waits untouchable on the last rank. It may drop in front of a piece that cannot escape, or of two pieces at once.",
+    "pawnOfPawns": "Moves one square forward, captures diagonally. On its third arrival at the last rank it becomes an adventitious king.",
+    "pawn": "Moves one square forward, captures diagonally. Promotes on the last rank: {x}."
+  },
+  "ruler": {
+    "timur": "Emir Timur",
+    "muhammed-sultan": "Muhammad Sultan",
+    "miransah": "Miran Shah",
+    "ulug-bey": "Ulugh Beg",
+    "bayezid": "Bayezid the Thunderbolt",
+    "mehmed": "Mehmed Çelebi",
+    "timurtas": "Timurtash Pasha",
+    "ali-pasa": "Çandarlı Ali Pasha"
+  },
+  "rulerTitle": {
+    "timur": "World Conqueror",
+    "muhammed-sultan": "Heir apparent",
+    "miransah": "Commander of the west",
+    "ulug-bey": "Scholar of Samarkand",
+    "bayezid": "Ottoman sultan",
+    "mehmed": "Prince of Amasya",
+    "timurtas": "Governor-general",
+    "ali-pasa": "Grand vizier"
+  },
+  "badge": {
+    "first": {
+      "name": "First campaign",
+      "how": "Finish your first game"
+    },
+    "win": {
+      "name": "First victory",
+      "how": "Win a game"
+    },
+    "streak": {
+      "name": "Undefeated",
+      "how": "Win three games in a row"
+    },
+    "citadel": {
+      "name": "Citadel refuge",
+      "how": "Draw by entering the enemy citadel"
+    },
+    "hunter": {
+      "name": "Hunter",
+      "how": "Capture 100 pieces in total"
+    },
+    "conqueror": {
+      "name": "World Conqueror",
+      "how": "Beat the strongest bot"
+    },
+    "quick": {
+      "name": "Thunderbolt",
+      "how": "Checkmate in under 40 moves"
+    },
+    "online": {
+      "name": "Challenge",
+      "how": "Finish an online game"
+    }
+  },
+  "notice": {
+    "linkCopied": "Invite link copied.",
+    "link": "Link: {x}",
+    "botFailed": "The bot could not answer. Undo your last move and try again.",
+    "noRoom": "There is no open room with this code. Check it or create a new room.",
+    "otherWindow": "This game was opened in another window.",
+    "noServer": "Could not reach the server. Try again shortly.",
+    "roomFull": "This room already has two players.",
+    "rejected": "The move was rejected. The board was synced with the server."
+  }
+}

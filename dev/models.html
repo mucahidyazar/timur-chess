@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>yükleniyor</title><style>body{margin:0;background:#777}</style><canvas id="c"></canvas>
+<script type="module">
+// Model önizleme: ?m=timur,bayezid&yaw=0,90 — her model her açıdan bir hücrede
+import * as T from "three"; import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"; import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+const q = new URLSearchParams(location.search), names = q.get("m").split(","), yaws = (q.get("yaw") ?? "0,90,180").split(",").map(Number), r = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+r.setSize(innerWidth, innerHeight); r.toneMapping = T.ACESFilmicToneMapping; const s = new T.Scene(); s.background = new T.Color(0x888888); s.environment = new T.PMREMGenerator(r).fromScene(new RoomEnvironment()).texture; const l = new T.DirectionalLight(0xffeedd, 2); l.position.set(-3, 5, 4); s.add(l);
+const w = innerWidth / yaws.length, h = innerHeight / names.length; r.setScissorTest(true);
+for (const [j, n] of names.entries()) { const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/hill/${n}.glb`)).scene, b = new T.Box3().setFromObject(g), e = b.getSize(new T.Vector3()), R = Math.max(e.x, e.y, e.z); s.add(g);
+  yaws.forEach((y, i) => { const cam = new T.PerspectiveCamera(30, w / h, R * .05, R * 20), a = y * Math.PI / 180; cam.position.set(Math.sin(a) * R * 2, e.y * .6 + R * .35, Math.cos(a) * R * 2); cam.lookAt(0, e.y * .48, 0); r.setViewport(i * w, innerHeight - (j + 1) * h, w, h); r.setScissor(i * w, innerHeight - (j + 1) * h, w, h); r.render(s, cam); }); s.remove(g); }
+document.title = "hazır";
+</script>

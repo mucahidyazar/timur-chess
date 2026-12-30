@@ -1,0 +1,2 @@
+/** Açılış sayfasında kaydırmayla oynanan 36 yarım hamle. tools/make-opening.ts üretir. */
+export const OPENING: readonly string[] = ["f3-f4","c10-b7","i1-h4","i10-j7","h4-k5","j7-g6","k5-j8","g6-j5","j8-g9","f9-g9","h3-h4","j5-k2","f4-f5","k2-j5","k3-k4","j5-i2","j2-h3","g8-g7","h3-j4","g7-g6","f5-g6","j9-i7","g6-g7","i2-h5","g7-h8","g9-h8","i3-i4","h5-e6","c1-d4","h8-g9","k1-i3","e6-b5","i3-k5","b5-a2","k5-i7","g9xa2"];
