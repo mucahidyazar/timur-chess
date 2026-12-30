@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, Color, DirectionalLight, MathUtils, PCFShadowMap, PerspectiveCamera, Scene, SpotLight, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, BasicShadowMap, Color, DirectionalLight, MathUtils, PCFShadowMap, PerspectiveCamera, Scene, SpotLight, Vector3, WebGLRenderer,
 } from "three";
 import type { Position, Side } from "../engine/board.ts";
 import { FILE_OF, RANK_OF, SQUARES } from "../engine/board.ts";
@@ -9,6 +9,7 @@ import { CAMP, Hill, HILL_STEPS, LAMP, loadHill, WIND } from "./hill.ts";
 import { worldX, worldZ } from "./layout.ts";
 import { loadIcons, loadModels, Pieces } from "./pieces.ts";
 import { HOUR, LAPSE, Sky } from "./sky.ts";
+import { comparesDepth } from "./depth.ts";
 import { prepare } from "./loaders.ts";
 import { loadTextures } from "./textures.ts";
 
@@ -62,7 +63,7 @@ export class Stage {
     this.canvas = canvas;
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", alpha: false });
     this.renderer.toneMapping = ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.02;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = PCFShadowMap; this.renderer.shadowMap.autoUpdate = false; this.renderer.info.autoReset = false;
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = comparesDepth() ? PCFShadowMap : BasicShadowMap; this.renderer.shadowMap.autoUpdate = false; this.renderer.info.autoReset = false;
     this.ratio = Math.min(devicePixelRatio, 1.75);
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(canvas.parentElement!); this.resize();
     this.listen();

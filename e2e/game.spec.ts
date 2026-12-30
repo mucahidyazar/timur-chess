@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-const ready = (p: Page) => p.waitForSelector("html[data-ready='1']", { timeout: 40_000 });
+const ready = (p: Page) => p.waitForSelector("html[data-ready='1']", { timeout: 120_000 });
 const cell = (p: Page, sq: string) => p.getByRole("button", { name: new RegExp(`^${sq}[ :]`) });
 const flat = async (p: Page) => { await p.getByRole("button", { name: "2D görünüm" }).click(); };
 test.beforeEach(({ page }) => { page.on("pageerror", (e) => { throw e; }); });

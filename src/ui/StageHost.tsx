@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { startPosition, type Position } from "../engine/board.ts";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { canMove, legal, marksOf, notify, shown, tap, useStore } from "../game/store.ts";
 import { hasWebGL } from "../game/webgl.ts";
 import { landed, lifted } from "./Sound.tsx";
@@ -16,7 +16,7 @@ const waiting = new Set<(s: Stage) => void>();
 export function whenStage(f: (s: Stage) => void): () => void { if (stage) { f(stage); return () => {}; } waiting.add(f); return () => void waiting.delete(f); }
 
 export function StageHost() {
-  const t = useTranslations(), box = useRef<HTMLDivElement>(null), [load, setLoad] = useState(0), [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [lost, setLost] = useState(false), tour = useStore((s) => s.tour);
+  const t = useTranslations(), f = useFormatter(), box = useRef<HTMLDivElement>(null), [load, setLoad] = useState(0), [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [lost, setLost] = useState(false), tour = useStore((s) => s.tour);
   useEffect(() => {
     if (!hasWebGL) { document.documentElement.dataset.ready = "1"; return; }
     let dead = false, s: Stage;
@@ -76,6 +76,6 @@ export function StageHost() {
 
   return <div ref={box} className="stage" data-ready={ready}>
     {tour && <p className="skip">{t("stage.skip")}</p>}
-    {!ready && hasWebGL && !failed && <div className="loader" role="progressbar" aria-label={t("stage.loading")} aria-valuenow={Math.round(load * 100)} aria-valuemin={0} aria-valuemax={100}><span>{t("stage.placing")}</span><i><b style={{ transform: `scaleX(${load})` }} /></i></div>}
+    {!ready && hasWebGL && !failed && <div className="loader" role="progressbar" aria-label={t("stage.loading")} aria-valuenow={Math.round(load * 100)} aria-valuemin={0} aria-valuemax={100}><span>{t("stage.placing")} {f.number(load, { style: "percent", maximumFractionDigits: 0 })}</span><i><b style={{ transform: `scaleX(${load})` }} /></i></div>}
   </div>;
 }

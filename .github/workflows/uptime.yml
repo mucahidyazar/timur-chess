@@ -1,0 +1,20 @@
+# Canlı adresi ev sunucusunun dışından izler. Test ya da dağıtım yapmaz.
+# İş düşerse GitHub depo sahibine e-posta gönderir. Beş dakikada bir istenir; GitHub yoğunken aralık uzayabilir.
+name: Uptime
+on:
+  schedule: [{ cron: "*/5 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: uptime, cancel-in-progress: true }
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      # Dağıtım sırasındaki kısa kesinti alarm sayılmaz: iki dakika içinde bir kez hazır yanıtı yeter.
+      - run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS -m 15 "https://timur-chess.mucahid.dev/api/health?ready" && exit 0
+            sleep 25
+          done
+          exit 1

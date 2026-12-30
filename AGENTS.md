@@ -56,7 +56,8 @@ Deliberate departures from the usual setup:
 | | |
 | --- | --- |
 | Domain | `timur-chess.mucahid.dev` (Cloudflare DNS and Tunnel, Always Use HTTPS, TLS 1.2 or newer) |
-| Host | Coolify, project `mucahidyazar`, environment `production`, application `timur-chess` (`COOLIFY_UUID`) |
+| Cloudflare needs | A public hostname on the tunnel that points to the port below, and a cache rule that makes `/assets/*` on this host eligible for cache. Without the rule `.glb` and `.ktx2` files come from the home connection every time (about 1 MB/s for all players together); asset addresses carry a content version, so nothing has to be purged |
+| Host | Coolify, project `mucahidyazar`, environment `production`, application `timur-chess` |
 | Trigger | Push to `main` through the Coolify GitHub App. It is the only trigger; there is no deploy token or webhook of our own |
 | Build | `Dockerfile`; build arguments `SITE_URL` (has the production default) and `SOURCE_COMMIT` (from Coolify). No secret is a build argument |
 | Port | `<server address>:10109:3000`; the game server listens on 127.0.0.1:5318 inside the container |
@@ -82,7 +83,7 @@ There are none. If one is added, it goes to Coolify's Environment Variables as a
 
 ### Watching
 
-Coolify marks the container unhealthy when readiness fails. No outside uptime monitor watches the address yet. Crashes reach the container log as one JSON line each (`event: client-crash` or `server-error`) with the release, browser family and device family, and no personal data.
+Coolify marks the container unhealthy when readiness fails. From outside the house, `.github/workflows/uptime.yml` asks for public readiness every few minutes and GitHub e-mails the owner when it fails; it runs no tests and deploys nothing. GitHub stops scheduled jobs after 60 days without a commit, so turn it on again after a long pause. Crashes reach the container log as one JSON line each (`event: client-crash` or `server-error`) with the release, browser family and device family, and no personal data.
 
 ### First weeks after a release
 
