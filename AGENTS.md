@@ -56,7 +56,7 @@ Deliberate departures from the usual setup:
 | | |
 | --- | --- |
 | Domain | `timur-chess.mucahid.dev` (Cloudflare DNS and Tunnel, Always Use HTTPS, TLS 1.2 or newer) |
-| Cloudflare needs | A public hostname on the tunnel that points to the port below, and a cache rule that makes `/assets/*` on this host eligible for cache. Without the rule `.glb` and `.ktx2` files come from the home connection every time (about 1 MB/s for all players together); asset addresses carry a content version, so nothing has to be purged |
+| Cloudflare needs | A public hostname on the tunnel that points to the port below, and a cache rule that makes `/assets/*` on this host eligible for cache. Without the rule `.glb` and `.ktx2` files come from the home connection every time (about 1 MB/s for all players together); asset addresses carry a content version, so nothing has to be purged. A configuration rule turns off Real User Monitoring on this host, because Cloudflare otherwise adds its analytics script to every page, which the privacy text rules out and the CSP blocks |
 | Host | Coolify, project `mucahidyazar`, environment `production`, application `timur-chess` |
 | Trigger | Push to `main` through the Coolify GitHub App. It is the only trigger; there is no deploy token or webhook of our own |
 | Build | `Dockerfile`; build arguments `SITE_URL` (has the production default) and `SOURCE_COMMIT` (from Coolify). No secret is a build argument |
@@ -75,7 +75,7 @@ A deploy ends online games in progress, because rooms live in memory. The health
 
 ### Roll back
 
-Coolify → `timur-chess` → Rollback → pick the previous image (its tag is the commit). If the image is gone, run `git revert <commit>` and push. Then check readiness as above. Saves are compatible backwards: older versions ignore the `v` field and unknown fields.
+Coolify → `timur-chess` → Rollback → pick the previous image (its tag is the commit). The API does the same: `POST /applications/<uuid>/rollback` with `{"commit": "<full commit>"}`. It takes about 40 seconds, with a few seconds of 502 in between. The next push to `main` moves forward again. If the image is gone, run `git revert <commit>` and push. Then check readiness as above. Saves are compatible backwards: older versions ignore the `v` field and unknown fields.
 
 ### Secrets
 
