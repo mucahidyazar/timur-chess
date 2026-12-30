@@ -21,11 +21,14 @@ test("klavyeyle düz tahtada oynanır ve terk edilince puan yazılır", async ({
   await page.getByRole("button", { name: "Terk et" }).click(); await page.getByRole("button", { name: "Evet, terk et" }).click(); await expect(page.getByRole("heading", { name: "Yenildin" })).toBeVisible(); await expect(page.getByText("İlk sefer")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Masadan kalk" }).click(); await page.getByRole("button", { name: "Ana sayfa" }).click(); await page.getByRole("button", { name: "Profil" }).click(); await expect(page.locator(".stats dd").first()).toHaveText("1");
 });
+/** Altındaki kareyle çakışmayan düğme sayısı. */
+const misplaced = () => { const st = (window as never as { stage: { pick(x: number, y: number): number } }).stage; return [...document.querySelectorAll<HTMLElement>(".cell")].filter((c) => { const b = c.getBoundingClientRect(); return [.1, .9].some((k) => st.pick(b.left + b.width * k, b.top + b.height * k) !== +c.dataset.sq!); }).length; };
 test("2D görünüm aynı tahtanın üstüne oturur: her düğme altındaki kareyle çakışır", async ({ page }) => {
   for (const side of ["Timurlular, önce başlar", "Osmanlılar"]) {
     await page.goto("/tr#setup"); await page.reload(); await ready(page); await page.getByText(side, { exact: true }).click(); await page.getByRole("button", { name: "Savaşı başlat" }).click(); await flat(page); await page.waitForTimeout(2500);
-    const wrong = await page.evaluate(() => { const st = (window as never as { stage: { pick(x: number, y: number): number } }).stage; return [...document.querySelectorAll<HTMLElement>(".cell")].filter((c) => { const b = c.getBoundingClientRect(); return [.1, .9].some((k) => st.pick(b.left + b.width * k, b.top + b.height * k) !== +c.dataset.sq!); }).length; });
-    expect(wrong).toBe(0);
+    expect(await page.evaluate(misplaced)).toBe(0);
+    // Pencere küçülünce ve telefon yan dönünce de çakışma sürer.
+    for (const [width, height] of [[1000, 700], [390, 844], [844, 390], [1280, 800]] as const) { await page.setViewportSize({ width, height }); await page.waitForTimeout(800); expect(await page.evaluate(misplaced), `${width}x${height}`).toBe(0); }
   }
 });
 test("iki oyuncu çevrim içi oynar, yenileyen kaldığı yerden sürer", async ({ page, browser }) => {
@@ -48,6 +51,8 @@ test("İngilizce köktedir, dil değişince adres değişir, sahne ve maç yerin
   await page.getByRole("button", { name: "Play", exact: true }).click(); await corner(); await page.getByRole("button", { name: "Start the battle" }).click(); await corner();
   await page.evaluate(() => { (window as never as { mark: unknown }).mark = (window as never as { stage: unknown }).stage; });
   await page.getByRole("button", { name: "Русский" }).click(); await expect(page).toHaveURL(/5317\/ru#match$/); await expect(page.locator("html")).toHaveAttribute("lang", "ru"); await expect(page.getByRole("button", { name: "Сдаться" })).toBeVisible(); expect(await page.evaluate(() => { const w = window as never as { mark: unknown; stage: unknown }; return !!w.mark && w.mark === w.stage; })).toBe(true);
+  // Geri tuşu dili bozmaz: adres de seçilen dilde kalır.
+  await page.goBack(); await expect(page).toHaveURL(/5317\/ru#setup$/); await expect(page.locator("html")).toHaveAttribute("lang", "ru"); await page.goForward(); await expect(page).toHaveURL(/5317\/ru#match$/);
   await page.getByRole("link", { name: "Шахматы Тимура" }).click(); await expect(page.getByRole("button", { name: "Вернуться к игре" })).toBeVisible(); await expect(page).toHaveURL(/5317\/ru$/); await page.reload(); await ready(page); await expect(page.getByRole("button", { name: "Правила" })).toBeVisible();
 });
 test("ses ve açılış simgeleri sağ üsttedir", async ({ page }) => {
@@ -70,6 +75,9 @@ test("aynı cihazdaki oyunun saati sekme gizlenince ve menüdeyken durur, dönü
   await page.goto("/tr#setup"); await ready(page); await page.getByText("Aynı masada", { exact: true }).click(); await page.getByText("10 dk", { exact: true }).click(); await page.getByRole("button", { name: "Savaşı başlat" }).click(); await flat(page); await cell(page, "e3").click(); await cell(page, "e4").click(); await page.waitForTimeout(700);
   const hide = (on: boolean) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { value: h, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, on);
   await hide(true); const a = await clocks(page); expect(a.since).toBe(0); expect(a.clocks[1]).toBeLessThan(600_000); await page.waitForTimeout(1500); await hide(false); const b = await clocks(page); expect(b.clocks).toEqual(a.clocks); expect(b.since).toBeGreaterThan(0);
+  // Pencere görünürken odak başka uygulamaya geçince de durur.
+  const focus = (on: boolean) => page.evaluate((f) => { Object.defineProperty(document, "hasFocus", { value: () => f, configurable: true }); dispatchEvent(new Event(f ? "focus" : "blur")); }, on);
+  await focus(false); const d = await clocks(page); expect(d.since).toBe(0); await page.waitForTimeout(800); await focus(true); const e = await clocks(page); expect(e.clocks).toEqual(d.clocks); expect(e.since).toBeGreaterThan(0);
   await page.locator(".brand").click(); const c = await clocks(page); expect(c.since).toBe(0); await page.waitForTimeout(800); await page.getByRole("button", { name: "Oyuna dön" }).click(); expect((await clocks(page)).clocks).toEqual(c.clocks);
 });
 test("ekran kartı sahneyi bırakınca oyun düz tahtada sürer, geri gelince 3D döner", async ({ page }) => {

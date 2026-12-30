@@ -4,7 +4,7 @@ Photorealistic 3D browser game of Timur chess, live at <https://timur-chess.muca
 
 ## Stack
 
-Next.js 16 (App Router), React 19, next-intl, three.js (WebGL 2), Zustand, `ws`, TypeScript, Vitest, Playwright, npm. Node 24 (`.nvmrc`, `package.json`); exact versions are in `package-lock.json`. There is no database, no account system and no secret.
+Next.js 16 (App Router), React 19, next-intl, three.js (WebGL 2), Zustand, `ws`, Zod, TypeScript, Vitest, Playwright, npm. Node 24 (`.nvmrc`, `package.json`); exact versions are in `package-lock.json`. There is no database, no account system and no secret.
 
 Deliberate departures from the usual setup:
 
@@ -16,6 +16,11 @@ Deliberate departures from the usual setup:
 | No admin panel | Nothing to operate: rooms live in memory and profiles live in the player's browser |
 | No analytics, no consent banner | Nothing is measured, so there is nothing to consent to |
 | No Git LFS | `public/assets` is about 30 MB and its largest file is under 2 MB, the trailer in `docs` is 10 MB; originals stay outside Git in `art/` |
+| Plain CSS (`src/style.css`) instead of Tailwind and shadcn/ui | The interface is a few drawn screens over a 3D scene; a component kit would be overridden everywhere |
+| `src/engine`, `src/game`, `src/three`, `src/ui` instead of `features/<module>` | There is one feature, the game. The split follows what may touch the DOM and the graphics card |
+| Fontsource instead of `next/font` | Both are self-hosted; Fontsource was simpler with three families in Latin and Cyrillic |
+| No `/api/v1` and no public status route | The routes serve only the game's own page, and client and server ship in one image |
+| Clouds, heights, light maps and the icon sheet stay WebP | GPU formats leave steps in the height map and colour rings in smooth gradients |
 | CSP allows inline scripts | Pages are static, so a per-request nonce is not possible; no outside origin is allowed |
 
 ## Layout
@@ -36,6 +41,7 @@ Deliberate departures from the usual setup:
 - Motion uses elapsed time, never a per-frame step.
 - `public/assets` URLs go through `asset()`; their version is a hash of the folder, so a changed file is never served from an old cache.
 - Textures ship as KTX2 and meshes as Meshopt glTF. After changing an original in `art/webp`, run `node tools/ktx2.mjs textures` or `models`.
+- Everything a client sends passes a Zod schema first (`server/messages.ts`, `src/app/api/crash/route.ts`).
 - A new field in the save must have a default in `parseProfile`; a changed meaning needs a new `VERSION` and a migration test.
 - The Timur epithet that mocks his disability is not used anywhere.
 
@@ -62,7 +68,7 @@ Deliberate departures from the usual setup:
 | Build | `Dockerfile`; build arguments `SITE_URL` (has the production default) and `SOURCE_COMMIT` (from Coolify). No secret is a build argument |
 | Port | `<server address>:10109:3000`; the game server listens on 127.0.0.1:5318 inside the container |
 | Health | Image `HEALTHCHECK` asks `/api/health?ready`, Coolify asks `/api/health`. Readiness fails when the online game server does not answer |
-| Runtime values | Defaults are in the `Dockerfile`; `.env.example` explains each one. Coolify's Environment Variables page is the place to override them. Values are hidden in logs |
+| Runtime values | `src/env.ts` checks them at start: a missing or broken value stops the process and names the variable, never its value. Defaults are in the `Dockerfile`, except `SITE_URL`, which Coolify sets; `.env.example` explains each one. `WS_ORIGIN` is also read at build time for the `/ws` rewrite, so changing it needs a new build. Coolify's Environment Variables page is the place to override them. Values are hidden in logs |
 | Migrations | None |
 
 ### Deploy
@@ -79,7 +85,7 @@ Coolify → `timur-chess` → Rollback → pick the previous image (its tag is t
 
 ### Secrets
 
-There are none. If one is added, it goes to Coolify's Environment Variables as a runtime value and gets a row here with how to rotate it.
+There are none in use. `ERROR_ALERT_WEBHOOK_URL` is optional and is one if set: server errors are then posted there as `{"text": ...}`, at most once in ten minutes; rotate it at the receiving service. If another one is added, it goes to Coolify's Environment Variables as a runtime value and gets a row here with how to rotate it.
 
 ### Watching
 

@@ -12,3 +12,4 @@ playwright-report/
 .playwright/
 art/
 .DS_Store
+public/licenses.txt

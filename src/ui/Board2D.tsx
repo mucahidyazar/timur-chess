@@ -14,7 +14,7 @@ const ORDER = Array.from({ length: SQUARES }, (_, i) => i).sort((a, b) => RANK_O
 export function Board2D({ on }: { on: boolean }) {
   const t = useTranslations(), names = useNames(), s = useStore(), p = shown(s), marks = new Map(marksOf(s).map((m) => [m.square, m.kind])), flip = s.game && s.game.mode !== "local" && s.game.side === 1, box = useRef<HTMLDivElement>(null), lost = document.documentElement.dataset.lost === "true", stage = lost ? null : getStage();
   const [place, setPlace] = useState(() => stage?.flatLayout()), [open, setOpen] = useState(false);
-  useEffect(() => { const f = () => setPlace(stage?.flatLayout()); f(); addEventListener("resize", f); return () => removeEventListener("resize", f); }, [stage]);
+  useEffect(() => { if (!stage) { setPlace(undefined); return; } const f = () => setPlace(stage.flatLayout()); f(); return stage.followLayout(f); }, [stage]);
   useLayoutEffect(() => { box.current!.getBoundingClientRect(); setOpen(on); }, [on]); // ilk çizim kapalı durur ki geçiş oynasın
   const key = (e: KeyboardEvent, sq: number) => {
     const d = ({ ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] } as Record<string, number[]>)[e.key]; if (e.key === "Escape") tap(-1); if (!d) return; e.preventDefault();

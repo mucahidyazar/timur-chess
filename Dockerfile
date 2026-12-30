@@ -27,7 +27,9 @@ COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/server ./server
 COPY --from=build --chown=node:node /app/src/engine ./src/engine
 COPY --from=build --chown=node:node /app/src/game/protocol.ts ./src/game/protocol.ts
+COPY --from=build --chown=node:node /app/src/env.ts ./src/env.ts
 COPY --from=build --chown=node:node /app/node_modules/ws ./node_modules/ws
+COPY --from=build --chown=node:node /app/node_modules/zod ./node_modules/zod
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=3 CMD wget -qO /dev/null "http://127.0.0.1:3000/api/health?ready" || exit 1

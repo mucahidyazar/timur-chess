@@ -4,6 +4,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { worldX, worldZ } from "./layout.ts";
+import { release } from "./release.ts";
 
 /** Karenin köşelerine oturan ışıklı işaretler. Anlam yalnız renkte değil biçimde de durur: gidilebilir karenin ortasında elmas, alınabilir taşın köşelerinde dolu üçgen vardır. */
 export type MarkKind = "selected" | "move" | "threat" | "last" | "hover";
@@ -138,7 +139,10 @@ export class Post {
     const u = this.out.uniforms; u.t!.value = this.clear.texture; u.soft!.value = this.a.texture; u.wide!.value = this.c.texture; u.depth!.value = this.main.depthTexture;
     u.nf!.value.set(camera.near, camera.far); u.focus!.value.set(this.focus.distance, this.focus.range); this.pass(r, this.out, null);
   }
-  dispose() { for (const t of [this.main, this.clear, this.a, this.b, this.c, this.d]) t.dispose(); }
+  dispose() {
+    for (const t of [this.main, this.clear, this.a, this.b, this.c, this.d]) { t.depthTexture?.dispose(); t.dispose(); }
+    for (const m of [this.air, this.down, this.blur, this.out]) { this.quad.material = m; release(this.quad); }
+  }
 }
 
 /** Döşenebilir bulut gürültüsü: beş katmanlı değer gürültüsü, tek kanal. */

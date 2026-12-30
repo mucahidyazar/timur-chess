@@ -80,4 +80,7 @@ fieldset { border: 0; padding: 0; min-width: 0; } legend, .join > label, .field 
   .flat[data-solid=true] { inset: 0; padding: 0; } .flat[data-solid=true] .flat-frame { --cell: min(calc((100vw - .8rem) / 13), 60px); padding: .2rem; } .flat[data-solid=true] .cell[data-mark]::after { --w: 2px; }
 }
 @media (max-width: 480px) { .brand { font-size: .95rem; } .bar-tools { gap: .1rem; right: .5rem; } .icon { width: 38px; } .langs button { min-width: 29px; padding: 0 .1rem; } .coach { align-self: center; max-width: 21rem; text-align: center; text-shadow: 0 1px 3px #000, 0 0 14px #000; } }
+@media (max-width: 380px) { .brand { font-size: .8rem; top: 1.6rem; } .icon { width: 34px; } .langs { padding: 0; } }
+/* Yatay telefon: yazılar tahtanın solundaki sütuna sığar. */
+@media (max-width: 900px) and (max-height: 500px) { .mid { width: 27vw; font-size: .88rem; } .status, .coach { align-self: flex-start; text-align: left; line-height: 1.25; } .card img { display: none; } }
 :root[data-calm=true] *, :root[data-calm=true] *::before, :root[data-calm=true] *::after { transition-duration: .01ms !important; transition-delay: 0s !important; animation: none !important; }

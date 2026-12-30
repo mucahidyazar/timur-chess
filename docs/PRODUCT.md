@@ -32,7 +32,7 @@ Measured on 30 December 2026 with `node tools/measure.mjs` against the productio
 
 | | Limit | Measured |
 | --- | --- | --- |
-| First download, until the menu scene is ready | 40 MB | 38.2 MB; 0 MB on the second visit |
+| First download, until the menu scene is ready | 40 MB | 38.2 MB; 0 MB on the second visit (normal profile; private windows keep a smaller cache) |
 | Time to the menu scene on a local network | 5 s | 2.4 s; second visit 1.5 s |
 | GPU memory for textures and render targets | 500 MB | 451 MB |
 | Draw calls, triangles in a match | 200, 5 million | 78, 2.0 million |

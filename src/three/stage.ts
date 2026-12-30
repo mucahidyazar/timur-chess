@@ -11,6 +11,7 @@ import { loadIcons, loadModels, Pieces } from "./pieces.ts";
 import { HOUR, LAPSE, Sky } from "./sky.ts";
 import { comparesDepth } from "./depth.ts";
 import { prepare } from "./loaders.ts";
+import { release } from "./release.ts";
 import { loadTextures } from "./textures.ts";
 
 /** Kamera: hedef nokta çevresinde yön, eğim (radyan) ve uzaklık. */
@@ -55,6 +56,9 @@ export class Stage {
   controls = true; reduced = false;
   /** Ekran kartı sahneyi bıraktı (true) ya da geri verdi (false). */
   onLost: (lost: boolean) => void = () => {};
+  /** Tuvalin boyu ya da boş bırakılan kenarı değişti; düz tahta yerini buna göre yeniden alır. */
+  followLayout(f: () => void) { this.layout = f; return () => { this.layout = () => {}; }; }
+  private layout = () => {};
   onPick: (square: number) => void = () => {};
   private abort = new AbortController();
 
@@ -148,7 +152,7 @@ export class Stage {
   setFlat(on: boolean, ms = 1200) { if (on === this.isFlat) { if (on && !this.flight) this.setPose(this.flatPose()); return; } this.flatGoal = on ? 1 : 0; this.flatAt = performance.now() + (on && !this.reduced ? ms * .42 : 0); if (this.reduced) { this.pieces.flat = this.flatGoal; this.pieces.redraw(); } if (on) void this.fly(this.flatPose(), ms); this.touch(true); }
   resetView() { this.wanted = { yaw: 0, pitch: 0, zoom: 1 }; if (this.reduced) this.offset = { ...this.wanted }; this.touch(); }
   /** Arayüz panellerinin örttüğü alan; tahta kalan boşluğun ortasında durur. */
-  setInset(right: number, bottom: number, now = false) { this.inset = { right, bottom }; if (now || this.reduced) this.room = { ...this.inset }; this.touch(); }
+  setInset(right: number, bottom: number, now = false) { this.inset = { right, bottom }; if (now || this.reduced) this.room = { ...this.inset }; this.touch(); this.layout(); }
   private aim() {
     // Tur: hedef otağdır, kamera gökteki cismin tam karşısına geçer. Turun yarısından sonra yön bir tur eksiltilir ki dönüş kısa yoldan olsun.
     const T = smooth(this.tour), l = this.lapse, look = l ? LAPSE[l.day ? "day" : "night"].look(l.q) : 0;
@@ -222,7 +226,7 @@ export class Stage {
   private resize() {
     const p = this.canvas.parentElement!, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
     this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.canvas.style.width = `${w}px`; this.canvas.style.height = `${h}px`;
-    this.post?.resize(Math.floor(w * this.ratio), Math.floor(h * this.ratio)); this.touch();
+    this.post?.resize(Math.floor(w * this.ratio), Math.floor(h * this.ratio)); this.touch(); if (this.isFlat) { this.room = { ...this.inset }; this.setFlat(true); } this.layout();
   }
   private touch(shadows = false) { this.dirty = true; if (shadows) this.renderer.shadowMap.needsUpdate = true; }
   private frame = (now: number) => {
@@ -261,5 +265,5 @@ export class Stage {
     if (this.slow > 24 && this.ratio > 1) { this.slow = 0; this.ratio = Math.max(1, this.ratio - .25); this.resize(); }
   };
   info() { return { calls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles, ratio: this.ratio }; }
-  dispose() { this.abort.abort(); this.observer.disconnect(); cancelAnimationFrame(this.raf); this.flight?.done(); this.hop?.done(); this.pieces?.dispose(); this.hill?.dispose(); this.post?.dispose(); this.sky?.dispose(); this.renderer.dispose(); }
+  dispose() { this.abort.abort(); this.observer.disconnect(); cancelAnimationFrame(this.raf); this.flight?.done(); this.hop?.done(); this.pieces?.dispose(); this.hill?.dispose(); this.post?.dispose(); this.sky?.dispose(); release(this.scene); this.renderer.dispose(); this.renderer.forceContextLoss(); }
 }

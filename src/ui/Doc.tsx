@@ -6,7 +6,7 @@ import { Credit } from "./Credit.tsx";
 
 const out = (href: string) => (c: ReactNode) => <a href={href} rel="noopener">{c}</a>;
 /** Çevirilerdeki bağlantı etiketleri. */
-export const LINKS = { site: out("https://mucahid.dev"), repo: out(REPO), issues: out(`${REPO}/issues`), assets: out(`${REPO}/blob/main/ASSETS.md`), mail: out(`mailto:${MAIL}`) };
+export const LINKS = { site: out("https://mucahid.dev"), repo: out(REPO), issues: out(`${REPO}/issues`), assets: out(`${REPO}/blob/main/ASSETS.md`), licenses: out("/licenses.txt"), mail: out(`mailto:${MAIL}`) };
 /** Oyun dışındaki düz metin sayfaları. */
 export function Doc({ title, children }: { title: string; children: ReactNode }) {
   const t = useTranslations(), home = getPathname({ href: "/", locale: useLocale() });

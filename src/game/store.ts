@@ -122,13 +122,13 @@ function think() {
 }
 setInterval(() => { const g = get().game; if (g?.clocks && !g.result && g.mode !== "online" && g.since && leftOf(g, last(g).turn) <= 0) { job++; finish({ winner: other(last(g).turn), reason: "time" }); } }, 250);
 
-/** Aynı cihazdaki oyunda sekme gizliyken ya da menüdeyken saat durur. Çevrim içi oyunun saati sunucudadır, durmaz. */
-const away = (g: Game) => g.mode !== "online" && (document.hidden || get().screen !== "match");
+/** Aynı cihazdaki oyunda sekme gizliyken, pencere arkada kalınca (başka uygulama, arama, uyku) ya da menüdeyken saat durur. Çevrim içi oyunun saati sunucudadır, durmaz. */
+const away = (g: Game) => g.mode !== "online" && (document.hidden || !document.hasFocus() || get().screen !== "match");
 function holdClock() {
   const g = get().game; if (!g?.clocks || g.result || g.mode === "online" || !g.moves.length) return;
   if (away(g) && g.since) { const clocks: Game["clocks"] = [leftOf(g, 0), leftOf(g, 1)]; set({ game: { ...g, clocks, since: 0 } }); } else if (!away(g) && !g.since) set({ game: { ...g, since: Date.now() } });
 }
-document.addEventListener("visibilitychange", holdClock); useStore.subscribe((s, p) => { if (s.screen !== p.screen) holdClock(); });
+document.addEventListener("visibilitychange", holdClock); addEventListener("blur", holdClock); addEventListener("focus", holdClock); useStore.subscribe((s, p) => { if (s.screen !== p.screen) holdClock(); });
 
 // --- çevrim içi ---------------------------------------------------------
 let ws: WebSocket | null = null, queue: ClientMessage[] = [], wanted = false, tries = 0, retry = 0;
