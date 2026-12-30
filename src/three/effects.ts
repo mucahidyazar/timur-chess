@@ -1,17 +1,17 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, DepthTexture, HalfFloatType, InstancedMesh, LinearFilter, Matrix4, Mesh, RepeatWrapping, Vector3, MeshBasicMaterial, OrthographicCamera,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DataTexture, DepthTexture, Group, HalfFloatType, InstancedMesh, LinearFilter, Matrix4, Mesh, RepeatWrapping, Vector3, MeshBasicMaterial, OrthographicCamera,
   PlaneGeometry, Points, Scene, ShaderMaterial, Shape, ShapeGeometry, UnsignedIntType, Vector2, WebGLRenderTarget, type PerspectiveCamera, type WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { worldX, worldZ } from "./layout.ts";
 
-/** Karenin köşelerine oturan ışıklı köşelikler; yeşil yasal hamle ve seçim, kırmızı tehdit ve alış. */
+/** Karenin köşelerine oturan ışıklı işaretler. Anlam yalnız renkte değil biçimde de durur: gidilebilir karenin ortasında elmas, alınabilir taşın köşelerinde dolu üçgen vardır. */
 export type MarkKind = "selected" | "move" | "threat" | "last" | "hover";
 const TONE: Record<MarkKind, [Color, number]> = {
   selected: [new Color(.03, 1.0, .12), 1], move: [new Color(.015, .6, .07), .9], threat: [new Color(1.5, .025, .015), 1], last: [new Color(.62, .33, .07), .96], hover: [new Color(1.5, 1.35, 1.0), .96],
 };
 export class Marks {
-  readonly mesh: InstancedMesh; readonly glow: InstancedMesh;
+  readonly group = new Group(); private shapes: Record<"corner" | "move" | "threat", InstancedMesh>; private glow: InstancedMesh;
   constructor() {
     const corner = (t: number, l: number, o: number) => {
       const s = new Shape(); s.moveTo(-o, -o); s.lineTo(-o + l, -o); s.lineTo(-o + l - t * .8, -o + t); s.lineTo(-o + t * 1.7, -o + t); s.lineTo(-o + t, -o + t * 1.7); s.lineTo(-o + t, -o + l - t * .8); s.lineTo(-o, -o + l); s.closePath();
@@ -21,15 +21,19 @@ export class Marks {
       const m = new InstancedMesh(g, new MeshBasicMaterial({ transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, ...(opacity < 1 ? { blending: AdditiveBlending } : {}) }), 112);
       m.count = 0; m.frustumCulled = false; m.renderOrder = order; return m;
     };
-    this.mesh = make(corner(.042, .235, .468), 1, 3); this.glow = make(corner(.12, .3, .5), .1, 2);
+    const wedge = new Shape(); wedge.moveTo(-.468, -.468); wedge.lineTo(-.215, -.468); wedge.lineTo(-.468, -.215); wedge.closePath();
+    const gem = new Shape(); gem.moveTo(0, -.085); gem.lineTo(.085, 0); gem.lineTo(0, .085); gem.lineTo(-.085, 0); gem.closePath();
+    const thin = corner(.042, .235, .468), lay = (s: Shape, turns: number[]) => turns.map((i) => new ShapeGeometry(s).rotateZ((i * Math.PI) / 2).rotateX(-Math.PI / 2));
+    this.shapes = { corner: make(thin, 1, 3), move: make(mergeGeometries([thin, ...lay(gem, [0])]), 1, 3), threat: make(mergeGeometries(lay(wedge, [0, 1, 2, 3])), 1, 3) }; this.glow = make(corner(.12, .3, .5), .1, 2);
+    this.group.add(this.glow, ...Object.values(this.shapes));
   }
   set(list: { square: number; kind: MarkKind }[]) {
-    const m = new Matrix4(); this.mesh.count = this.glow.count = list.length;
-    list.forEach(({ square, kind }, i) => {
+    const m = new Matrix4(), all = [this.glow, ...Object.values(this.shapes)]; for (const x of all) x.count = 0;
+    list.forEach(({ square, kind }) => {
       const [c, s] = TONE[kind]; m.makeScale(s, 1, s).setPosition(worldX(square), .009, worldZ(square));
-      for (const x of [this.mesh, this.glow]) { x.setMatrixAt(i, m); x.setColorAt(i, c); }
+      for (const x of [this.shapes[kind === "move" || kind === "threat" ? kind : "corner"], this.glow]) { x.setMatrixAt(x.count, m); x.setColorAt(x.count++, c); }
     });
-    for (const x of [this.mesh, this.glow]) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
+    for (const x of all) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
   }
 }
 
@@ -59,7 +63,7 @@ export class Sparks {
       this.vel.set([Math.cos(a) * r, up * (.3 + Math.random()), Math.sin(a) * r], j * 3); this.life.set([now, life, Math.random()], j * 3);
       this.until = Math.max(this.until, now + life);
     }
-    for (const k of ["position", "vel", "life"]) this.points.geometry.attributes[k].needsUpdate = true;
+    for (const k of ["position", "vel", "life"]) this.points.geometry.attributes[k]!.needsUpdate = true;
   }
   /** true: hâlâ canlı kıvılcım var. */
   tick(now: number, pixels: number) { this.u.time.value = now; this.u.scale.value = pixels * .15; return (this.points.visible = now < this.until); }
@@ -118,21 +122,21 @@ export class Post {
   }
   resize(w: number, h: number) {
     this.main.setSize(w, h); this.clear.setSize(w, h); const s = (t: WebGLRenderTarget, k: number) => t.setSize(Math.max(1, Math.round(w / k)), Math.max(1, Math.round(h / k)));
-    s(this.a, 2.5); s(this.b, 2.5); s(this.c, 6); s(this.d, 6); this.out.uniforms.res.value.set(w, h);
+    s(this.a, 2.5); s(this.b, 2.5); s(this.c, 6); s(this.d, 6); this.out.uniforms.res!.value.set(w, h);
   }
   private pass(r: WebGLRenderer, m: ShaderMaterial, to: WebGLRenderTarget | null) { this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam); }
   private gauss(r: WebGLRenderer, x: WebGLRenderTarget, y: WebGLRenderTarget, k: number) {
-    const u = this.blur.uniforms; u.t.value = x.texture; u.dir.value.set(k / x.width, 0); this.pass(r, this.blur, y); u.t.value = y.texture; u.dir.value.set(0, k / x.height); this.pass(r, this.blur, x);
+    const u = this.blur.uniforms; u.t!.value = x.texture; u.dir!.value.set(k / x.width, 0); this.pass(r, this.blur, y); u.t!.value = y.texture; u.dir!.value.set(0, k / x.height); this.pass(r, this.blur, x);
   }
   render(r: WebGLRenderer, scene: Scene, camera: PerspectiveCamera, air: { time: number; wind: Vector3 }) {
     r.setRenderTarget(this.main); r.render(scene, camera);
-    const f = this.air.uniforms; f.t.value = this.main.texture; f.depth.value = this.main.depthTexture; f.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); f.eye.value.setFromMatrixPosition(camera.matrixWorld);
-    f.wind.value.copy(air.wind); f.time.value = air.time; this.pass(r, this.air, this.clear);
+    const f = this.air.uniforms; f.t!.value = this.main.texture; f.depth!.value = this.main.depthTexture; f.inv!.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); f.eye!.value.setFromMatrixPosition(camera.matrixWorld);
+    f.wind!.value.copy(air.wind); f.time!.value = air.time; this.pass(r, this.air, this.clear);
     const d = this.down.uniforms;
-    d.t.value = this.clear.texture; d.px.value.set(.6 / this.main.width, .6 / this.main.height); this.pass(r, this.down, this.a); this.gauss(r, this.a, this.b, .8);
-    d.t.value = this.a.texture; d.px.value.set(.6 / this.a.width, .6 / this.a.height); this.pass(r, this.down, this.c); this.gauss(r, this.c, this.d, 1); this.gauss(r, this.c, this.d, 1.8);
-    const u = this.out.uniforms; u.t.value = this.clear.texture; u.soft.value = this.a.texture; u.wide.value = this.c.texture; u.depth.value = this.main.depthTexture;
-    u.nf.value.set(camera.near, camera.far); u.focus.value.set(this.focus.distance, this.focus.range); this.pass(r, this.out, null);
+    d.t!.value = this.clear.texture; d.px!.value.set(.6 / this.main.width, .6 / this.main.height); this.pass(r, this.down, this.a); this.gauss(r, this.a, this.b, .8);
+    d.t!.value = this.a.texture; d.px!.value.set(.6 / this.a.width, .6 / this.a.height); this.pass(r, this.down, this.c); this.gauss(r, this.c, this.d, 1); this.gauss(r, this.c, this.d, 1.8);
+    const u = this.out.uniforms; u.t!.value = this.clear.texture; u.soft!.value = this.a.texture; u.wide!.value = this.c.texture; u.depth!.value = this.main.depthTexture;
+    u.nf!.value.set(camera.near, camera.far); u.focus!.value.set(this.focus.distance, this.focus.range); this.pass(r, this.out, null);
   }
   dispose() { for (const t of [this.main, this.clear, this.a, this.b, this.c, this.d]) t.dispose(); }
 }
@@ -140,8 +144,8 @@ export class Post {
 /** Döşenebilir bulut gürültüsü: beş katmanlı değer gürültüsü, tek kanal. */
 function cloudTexture(): DataTexture {
   const n = 256, v = new Float32Array(n * n); let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let o = 0; o < 6; o++) { const c = 4 << o, g = Float32Array.from({ length: c * c }, rnd), at = (x: number, y: number) => g[(y % c) * c + (x % c)], amp = .5 ** o;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const fx = (x * c) / n, fy = (y * c) / n, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, w = fy - iy, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w); v[y * n + x] += amp * ((at(ix, iy) * (1 - a) + at(ix + 1, iy) * a) * (1 - b) + (at(ix, iy + 1) * (1 - a) + at(ix + 1, iy + 1) * a) * b); } }
+  for (let o = 0; o < 6; o++) { const c = 4 << o, g = Float32Array.from({ length: c * c }, rnd), at = (x: number, y: number) => g[(y % c) * c + (x % c)]!, amp = .5 ** o;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const fx = (x * c) / n, fy = (y * c) / n, ix = Math.floor(fx), iy = Math.floor(fy), u = fx - ix, w = fy - iy, a = u * u * (3 - 2 * u), b = w * w * (3 - 2 * w); v[y * n + x]! += amp * ((at(ix, iy) * (1 - a) + at(ix + 1, iy) * a) * (1 - b) + (at(ix, iy + 1) * (1 - a) + at(ix + 1, iy + 1) * a) * b); } }
   let lo = 9, hi = 0; for (const x of v) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
   const d = new Uint8Array(n * n * 4); v.forEach((x, i) => { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = ((x - lo) / (hi - lo)) * 255; d[i * 4 + 3] = 255; });
   const t = new DataTexture(d, n, n); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return t;

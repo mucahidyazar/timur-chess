@@ -1,9 +1,9 @@
 <!doctype html><meta charset="utf-8"><title>Simge üretici</title><style>body{margin:0}</style>
 <script type="module">
 // tools/make-icons.mjs bunu açar: her taşın saydam zeminli, sahne ışığında portresini üretir.
-import * as T from "three"; import { loadModels, ARMIES, KINDS } from "/src/three/pieces.ts"; import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
-const S = 384, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(S, S); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
-const s = new T.Scene(), e = await new HDRLoader().loadAsync("/assets/textures/room.hdr"); e.mapping = T.EquirectangularReflectionMapping; s.environment = e; s.environmentIntensity = .8;
+import * as T from "three"; import { prepare } from "/src/three/loaders.ts"; import { loadModels, ARMIES, KINDS } from "/src/three/pieces.ts"; import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
+const S = 384, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); prepare(r); r.setSize(S, S); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+const s = new T.Scene(), e = await new HDRLoader().loadAsync("/dev/room.hdr"); e.mapping = T.EquirectangularReflectionMapping; s.environment = e; s.environmentIntensity = .8;
 const k = new T.DirectionalLight(0xfff0dc, 3.2); k.position.set(-3, 4, 5); const rim = new T.DirectionalLight(0xffb070, 2.4); rim.position.set(4, 3, -4); s.add(k, rim);
 const models = await loadModels(); window.icons = {};
 for (const a of ARMIES) for (const kind of KINDS) for (const mode of ["full", "head"]) {

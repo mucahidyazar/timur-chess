@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
-const RAW = "art/raw/ph", OUT = "public/assets/textures";
+const RAW = "art/raw/ph", OUT = "art/webp/textures";
 const get = async (u) => { const r = await fetch(u, { headers: { "User-Agent": "asset-fetch" } }); if (!r.ok) throw new Error(`${r.status} ${u}`); return r; };
 const files = async (id) => (await get(`https://api.polyhaven.com/files/${id}`)).json();
 const save = async (url, to) => { if (existsSync(to)) return; mkdirSync(dirname(to), { recursive: true }); writeFileSync(to, Buffer.from(await (await get(url)).arrayBuffer())); console.log("OK", to); };

@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { isPawn, PROMOTES, T, type PieceType, type Side } from "../engine/board.ts";
 import { ARMIES, kindOf, type Kind } from "../three/pieces.ts";
-import { GUEST } from "./profile.ts";
+import { asset } from "./asset.ts";
 import type { Game } from "./store.ts";
 
 const NAME = {
@@ -11,7 +11,7 @@ const NAME = {
 type Named = keyof typeof NAME;
 export const ARMY = ["timurid", "ottoman"] as const;
 /** Oyunun kendi koyduğu adlar; oyuncunun yazdığı ad çevrilmez. */
-export const SECOND = "İkinci oyuncu", WAITING = "Rakip bekleniyor";
+export const GUEST = "", SECOND = "İkinci oyuncu", WAITING = "Rakip bekleniyor";
 const OURS: Record<string, "guest" | "secondPlayer" | "waiting"> = { [GUEST]: "guest", [SECOND]: "secondPlayer", [WAITING]: "waiting" };
 /** Taş, ordu ve oyuncu adları seçili dilde. */
 export function useNames() {
@@ -23,7 +23,7 @@ export function useNames() {
     player: (g: Game, side: Side) => { const n = g.names[side]; return g.mode === "bot" && side !== g.side ? `${t("common.bot")}, ${t(`botLevel.${g.level}`).toLocaleLowerCase(locale)}` : OURS[n] ? t(`common.${OURS[n]}`) : n; },
   };
 }
-export const iconOf = (t: number, side: Side) => `/assets/icons/${ARMIES[side]}-${kindOf(t)}.webp`;
+export const iconOf = (t: number, side: Side) => asset(`icons/${ARMIES[side]}-${kindOf(t)}.webp`);
 
 export const RULERS = [
   { id: "timur", side: 0, kind: "king", level: 1 },
@@ -37,4 +37,4 @@ export const RULERS = [
 ] as const satisfies { id: string; side: Side; kind: Kind; level: number }[];
 export type Ruler = (typeof RULERS)[number];
 export const rulerOf = (id: string | undefined, side: Side): Ruler => RULERS.find((r) => r.id === id && r.side === side) ?? RULERS.find((r) => r.side === side)!;
-export const portrait = (r: Ruler) => `/assets/icons/${ARMIES[r.side]}-${r.kind}-portrait.webp`;
+export const portrait = (r: Ruler) => asset(`icons/${ARMIES[r.side]}-${r.kind}-portrait.webp`);

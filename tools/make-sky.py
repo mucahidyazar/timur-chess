@@ -39,4 +39,4 @@ a *= (.80 + .2 * np.abs(np.sin(xx * np.pi / 4)) * np.abs(np.sin((yy + (xx // 4 %
 def cloud(s): return np.asarray(Image.fromarray((rng.random((s, s)) * 255).astype(np.uint8)).resize((W * 4, H * 4), Image.BICUBIC), float) / 255
 a *= (rng.normal(1, .05, (H * 4, 1)) * np.ones((1, W * 4)))[..., None]
 dust = np.clip(cloud(9) * .8 + cloud(40) * .45 - .32, 0, .62)[..., None]; a = a * (1 - dust) + np.array([128, 98, 66]) * dust
-Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save("public/assets/textures/carpet.webp", quality=86)
+Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save("art/webp/textures/carpet.webp", quality=86)

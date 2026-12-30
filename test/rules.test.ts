@@ -19,13 +19,13 @@ describe("diziliş", () => {
     for (const s of [0, 1]) expect(Array.from(p.board).filter((c) => c && sideOf(c) === s)).toHaveLength(28);
   });
   it("arka satır ve ana satır", () => {
-    expect(typeOf(p.board[sq(0, 0)])).toBe(T.elephant);
+    expect(typeOf(p.board[sq(0, 0)]!)).toBe(T.elephant);
     expect(p.board[sq(1, 0)]).toBe(0);
-    expect(typeOf(p.board[sq(5, 1)])).toBe(T.king);
-    expect(typeOf(p.board[sq(5, 8)])).toBe(T.king);
-    expect(new Set(Array.from({ length: 11 }, (_, f) => typeOf(p.board[sq(f, 2)]))).size).toBe(11);
+    expect(typeOf(p.board[sq(5, 1)]!)).toBe(T.king);
+    expect(typeOf(p.board[sq(5, 8)]!)).toBe(T.king);
+    expect(new Set(Array.from({ length: 11 }, (_, f) => typeOf(p.board[sq(f, 2)]!))).size).toBe(11);
   });
-  it("hisarlar boş başlar", () => expect(p.board[WHITE_CITADEL] + p.board[BLACK_CITADEL]).toBe(0));
+  it("hisarlar boş başlar", () => expect(p.board[WHITE_CITADEL]! + p.board[BLACK_CITADEL]!).toBe(0));
 });
 
 describe("taş hareketleri", () => {
@@ -55,7 +55,7 @@ describe("taş hareketleri", () => {
     for (let ply = 0; ply < 160 && !outcome(p); ply++) {
       const moves = legalMoves(p);
       for (const m of moves) if (m.kind === "move" && p.board[m.to]) expect(attacked(p.board, m.to, p.turn)).toBe(true);
-      p = apply(p, moves[Math.floor(rnd() * moves.length)]);
+      p = apply(p, moves[Math.floor(rnd() * moves.length)]!);
     }
   });
 });
@@ -63,11 +63,11 @@ describe("taş hareketleri", () => {
 describe("terfi", () => {
   it("her piyon kendi taşına döner", () => {
     const p = setup({ ...kings, a9: [T.pCamel, 0] });
-    expect(typeOf(apply(p, decode("a9-a10")!).board[parse("a10")])).toBe(T.camel);
+    expect(typeOf(apply(p, decode("a9-a10")!).board[parse("a10")]!)).toBe(T.camel);
   });
   it("şah piyonu prens olur ve şah çekme zorunluluğu kalkar", () => {
     const p = apply(setup({ ...kings, a9: [T.pKing, 0] }), decode("a9-a10")!);
-    expect(typeOf(p.board[parse("a10")])).toBe(T.prince);
+    expect(typeOf(p.board[parse("a10")]!)).toBe(T.prince);
     p.board[parse("f5")] = make(T.rook, 1);
     expect(royalsOf(p.board, 0)).toHaveLength(2);
     expect(inCheck(p.board, 0)).toBe(false);
@@ -75,18 +75,18 @@ describe("terfi", () => {
   it("piyonların piyonu üç seferde sonradan şah olur", () => {
     let p = setup({ ...kings, a9: [T.pPawn, 0], c6: [T.rook, 1], e6: [T.knight, 1] });
     p = apply(p, decode("a9-a10")!);
-    expect(typeOf(p.board[parse("a10")])).toBe(T.pPawnWaiting);
+    expect(typeOf(p.board[parse("a10")]!)).toBe(T.pPawnWaiting);
     expect(attacked(p.board, parse("a10"), 1)).toBe(false);
     p.turn = 0;
     expect(dests(p, "a10")).toEqual(["d5"]); // iki taşı birden vuran tek kare
     p = apply(p, findLegal(p, decode("a10@d5")!)!);
-    expect(typeOf(p.board[parse("d5")])).toBe(T.pPawnSecond);
+    expect(typeOf(p.board[parse("d5")]!)).toBe(T.pPawnSecond);
     p = setup({ ...kings, d9: [T.pPawnSecond, 0] });
     p = apply(p, decode("d9-d10")!);
-    expect(typeOf(p.board[parse("f3")])).toBe(T.pPawnThird);
+    expect(typeOf(p.board[parse("f3")]!)).toBe(T.pPawnThird);
     expect(p.board[parse("d10")]).toBe(0);
     p = apply(setup({ ...kings, d9: [T.pPawnThird, 0] }), decode("d9-d10")!);
-    expect(typeOf(p.board[parse("d10")])).toBe(T.adventitious);
+    expect(typeOf(p.board[parse("d10")]!)).toBe(T.adventitious);
   });
 });
 
@@ -108,7 +108,7 @@ describe("hisar, değişim ve bitiş", () => {
     const m = findLegal(p, decode("f1xa1")!);
     expect(m).toBeTruthy();
     const n = apply(p, m!);
-    expect(typeOf(n.board[parse("a1")])).toBe(T.king);
+    expect(typeOf(n.board[parse("a1")]!)).toBe(T.king);
     expect(n.swapUsed[0]).toBe(true);
     p.board[parse("f8")] = 0;
     expect(findLegal(p, decode("f1xa1")!)).toBeUndefined();
@@ -125,7 +125,7 @@ describe("hisar, değişim ve bitiş", () => {
     for (let g = 0; g < 6; g++) {
       let p = startPosition(), count = 56;
       for (let ply = 0; ply < 200 && !outcome(p); ply++) {
-        const ms = legalMoves(p), m = ms[Math.floor(rnd() * ms.length)];
+        const ms = legalMoves(p), m = ms[Math.floor(rnd() * ms.length)]!;
         expect(decode(encode(m))).toEqual(m);
         p = apply(p, m);
         const n = p.board.filter(Boolean).length;

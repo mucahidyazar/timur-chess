@@ -21,7 +21,8 @@
     "unmute": "Unmute",
     "toDay": "Switch to day",
     "toNight": "Switch to night",
-    "watch": "Watch the opening"
+    "watch": "Watch the opening",
+    "settings": "Settings"
   },
   "stage": {
     "skip": "Tap to skip",
@@ -141,7 +142,7 @@
   },
   "profile": {
     "name": "Your name",
-    "nextLevel": "{n} experience to the next level",
+    "nextLevel": "{n, number} experience to the next level",
     "played": "Games",
     "won": "Wins",
     "captures": "Captures",
@@ -263,6 +264,64 @@
     "otherWindow": "This game was opened in another window.",
     "noServer": "Could not reach the server. Try again shortly.",
     "roomFull": "This room already has two players.",
-    "rejected": "The move was rejected. The board was synced with the server."
+    "rejected": "The move was rejected. The board was synced with the server.",
+    "saveBroken": "Your saved profile could not be read. The last good copy was loaded and the damaged one was kept.",
+    "no3d": "This device or browser cannot show the 3D scene (WebGL 2). You are playing on the 2D board.",
+    "lost3d": "The graphics card dropped the 3D scene. The game goes on in 2D; if 3D does not return, reload the page."
+  },
+  "settings": {
+    "title": "Settings",
+    "music": "Music",
+    "ambience": "Ambience",
+    "effects": "Effects",
+    "calm": "Less motion",
+    "calmHow": "No camera flights, sparks or swaying",
+    "done": "Done",
+    "about": "About and credits",
+    "privacy": "Privacy",
+    "version": "Version {x}"
+  },
+  "coach": {
+    "pick": "Tap one of your pieces. The ones that can move light up.",
+    "move": "Tap a square with a diamond to move there. Solid corners mean a capture.",
+    "look": "Drag to turn the camera, scroll or pinch to zoom.",
+    "goal": "Checkmate the last royal piece to win. In trouble, run for the enemy citadel to draw."
+  },
+  "about": {
+    "title": "About Timur Chess",
+    "description": "Credits, licences and contact for Timur Chess.",
+    "intro": "Timur Chess is a free browser game about the great chess of 112 squares said to be the favourite of Emir Timur. It has no ads, no purchases and no accounts.",
+    "made": "Made by",
+    "madeText": "Design and development: Mucahid Yazar, <site>mucahid.dev</site>. The code is open source under the MIT License on <repo>GitHub</repo>.",
+    "credits": "Models, sound and fonts",
+    "poly": "Wood, stone and soil textures, rocks: Poly Haven, CC0.",
+    "tripo": "Chess pieces, rulers and camp models: generated for this game with Tripo, an AI 3D tool.",
+    "eleven": "Music and sound effects: generated for this game with ElevenLabs, an AI audio tool.",
+    "fonts": "Fonts: Cinzel, Forum and Alegreya Sans, SIL Open Font License 1.1.",
+    "code": "Built with three.js, React, Next.js, next-intl, Zustand and ws, all under the MIT License.",
+    "full": "The full list is in <assets>ASSETS.md</assets>.",
+    "contact": "Found a bug or have an idea?",
+    "contactText": "Write to <mail>contact@mucahid.dev</mail> or open an issue on <issues>GitHub</issues>. Mentioning the version number helps.",
+    "play": "Back to the game"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "description": "What Timur Chess stores, what it sends and what it never collects.",
+    "updated": "Last updated: {date}",
+    "intro": "You can play without an account. There are no ads, no analytics and no cookies that follow you.",
+    "device": "Kept on your device",
+    "deviceText": "Your profile name, experience, badges and settings are stored in your browser only. Clearing the site data deletes them. We cannot see them.",
+    "online": "Online games",
+    "onlineText": "When you create or join a room, the server receives the name you typed, your commander, your side and your moves, and shows them to your opponent. Rooms live in memory only and disappear within an hour after the last activity, or when the server restarts.",
+    "crash": "Crash reports",
+    "crashText": "If the game breaks, it sends the error text, the game version, and the browser and device family. No name, room code, IP address or identifier is written in the report. Reports stay in the server log and are used only to fix the fault.",
+    "network": "Connection",
+    "networkText": "The site is delivered through Cloudflare, which processes your IP address to carry the traffic and keep the site safe. We do not store IP addresses ourselves.",
+    "contact": "Questions",
+    "contactText": "Write to <mail>contact@mucahid.dev</mail>. The source code is public on <repo>GitHub</repo>, so you can check all of this yourself."
+  },
+  "missing": {
+    "title": "This square is off the board",
+    "text": "There is no page at this address."
   }
 }

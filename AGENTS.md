@@ -1,3 +1,99 @@
+# Timur Chess
+
+Photorealistic 3D browser game of Timur chess, live at <https://timur-chess.mucahid.dev>. Product scope is in [docs/PRODUCT.md](docs/PRODUCT.md), asset sources in [ASSETS.md](ASSETS.md).
+
+## Stack
+
+Next.js 16 (App Router), React 19, next-intl, three.js (WebGL 2), Zustand, `ws`, TypeScript, Vitest, Playwright, npm. Node 24 (`.nvmrc`, `package.json`); exact versions are in `package-lock.json`. There is no database, no account system and no secret.
+
+Deliberate departures from the usual setup:
+
+| Choice | Why |
+| --- | --- |
+| npm instead of pnpm | One small package; the public README should work with what ships with Node |
+| oxlint instead of ESLint | typescript-eslint does not support TypeScript 7 yet |
+| Public repository | The game is open source under MIT |
+| No admin panel | Nothing to operate: rooms live in memory and profiles live in the player's browser |
+| No analytics, no consent banner | Nothing is measured, so there is nothing to consent to |
+| No Git LFS | `public/assets` is about 30 MB and its largest file is under 2 MB, the trailer in `docs` is 10 MB; originals stay outside Git in `art/` |
+| CSP allows inline scripts | Pages are static, so a per-request nonce is not possible; no outside origin is allowed |
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `src/engine` | Rules, notation, bot. Pure functions, no DOM, no three.js |
+| `src/game` | Match flow (`store.ts`), save (`profile.ts`), settings, audio, online connection, crash reports |
+| `src/three` | Scene: board, pieces, hill, sky, effects, `stage.ts` (loop, camera, input) |
+| `src/ui`, `src/app` | Screens; pages and API routes |
+| `server` | Online game server. It decides rules, turn and clock; `start.mjs` runs it together with Next.js |
+| `messages` | Texts in English, Turkish and Russian |
+| `tools` | Asset preparation and measurement scripts; `art/` (not in Git) holds the originals |
+
+## Rules
+
+- Comments are in Turkish and explain why, not what. User-facing text lives only in `messages/*.json`, in all three languages.
+- Motion uses elapsed time, never a per-frame step.
+- `public/assets` URLs go through `asset()`; their version is a hash of the folder, so a changed file is never served from an old cache.
+- Textures ship as KTX2 and meshes as Meshopt glTF. After changing an original in `art/webp`, run `node tools/ktx2.mjs textures` or `models`.
+- A new field in the save must have a default in `parseProfile`; a changed meaning needs a new `VERSION` and a migration test.
+- The Timur epithet that mocks his disability is not used anywhere.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev`, `npm run server` | Web on 5317, online game server on 5318 |
+| `npm run check` | Lint, types and unit tests |
+| `npm run e2e` | Browser tests; they need a GPU and run only on a developer machine |
+| `npm run build`, `npm start` | Production build and server |
+| `node tools/measure.mjs` | Frame times, load, memory and browser checks on a running build |
+
+`git commit` runs `npm run check` and `npm run e2e` through `.githooks/pre-commit`. **Browser tests never run in Coolify**; the image runs lint, types, unit tests and the package audit.
+
+## Deployment
+
+| | |
+| --- | --- |
+| Domain | `timur-chess.mucahid.dev` (Cloudflare DNS and Tunnel, Always Use HTTPS, TLS 1.2 or newer) |
+| Host | Coolify, project `mucahidyazar`, environment `production`, application `timur-chess` (`COOLIFY_UUID`) |
+| Trigger | Push to `main` through the Coolify GitHub App. It is the only trigger; there is no deploy token or webhook of our own |
+| Build | `Dockerfile`; build arguments `SITE_URL` (has the production default) and `SOURCE_COMMIT` (from Coolify). No secret is a build argument |
+| Port | `<server address>:10109:3000`; the game server listens on 127.0.0.1:5318 inside the container |
+| Health | Image `HEALTHCHECK` asks `/api/health?ready`, Coolify asks `/api/health`. Readiness fails when the online game server does not answer |
+| Runtime values | Defaults are in the `Dockerfile`; `.env.example` explains each one. Coolify's Environment Variables page is the place to override them. Values are hidden in logs |
+| Migrations | None |
+
+### Deploy
+
+1. Check in Coolify that no other deployment is running; the server builds one at a time.
+2. Commit (the hook runs all tests) and push `main`.
+3. Coolify shows "Success" even when the new container crashes at start, because the fixed host port replaces the old container first. So check the public address: `curl -s "https://timur-chess.mucahid.dev/api/health?ready"` must return 200 and the new commit in `release`.
+
+A deploy ends online games in progress, because rooms live in memory. The health answer of the game server shows the number of open rooms.
+
+### Roll back
+
+Coolify → `timur-chess` → Rollback → pick the previous image (its tag is the commit). If the image is gone, run `git revert <commit>` and push. Then check readiness as above. Saves are compatible backwards: older versions ignore the `v` field and unknown fields.
+
+### Secrets
+
+There are none. If one is added, it goes to Coolify's Environment Variables as a runtime value and gets a row here with how to rotate it.
+
+### Watching
+
+Coolify marks the container unhealthy when readiness fails. No outside uptime monitor watches the address yet. Crashes reach the container log as one JSON line each (`event: client-crash` or `server-error`) with the release, browser family and device family, and no personal data.
+
+### First weeks after a release
+
+- Look at the crash lines and GitHub issues every day in the first week, then weekly.
+- A fault that stops play: roll back first, then fix. Smaller faults: collect them into one patch release and raise the patch number in `package.json`.
+- Before a patch, open a save written by the live version with the new build; `test/profile.test.ts` holds one from each format.
+
+### Dependencies
+
+Dependabot opens grouped npm updates weekly and base image updates monthly. Merge them only after `npm run check`, `npm run e2e` and a look at the scene. High and critical audit findings stop the image build.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

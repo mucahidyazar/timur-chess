@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 const SETS = { table: ["dark_wooden_planks", "2k"], walnut: ["dark_wood", "2k"], travertine: ["marble_01", "2k"], frame: ["wood_table_worn", "2k"], stone: ["grey_plaster_02", "1k"] };
 const HDRI = ["old_room", "1k"];
-const out = "public/assets/textures", tmp = mkdtempSync(join(tmpdir(), "ph-"));
+const out = "art/webp/textures", tmp = mkdtempSync(join(tmpdir(), "ph-"));
 mkdirSync(out, { recursive: true });
 const get = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(`${r.status} ${u}`); return r; };
 const files = async (id) => (await get(`https://api.polyhaven.com/files/${id}`)).json();

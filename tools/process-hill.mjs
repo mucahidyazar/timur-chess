@@ -3,7 +3,7 @@ import { NodeIO } from "@gltf-transform/core"; import { ALL_EXTENSIONS } from "@
 import { dedup, dequantize, flatten, join, meshopt, prune, simplify, textureCompress, transformMesh, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import { existsSync, mkdirSync, statSync } from "node:fs"; import sharp from "sharp";
-const M = 17, T = "art/raw/tripo", P = "art/raw/ph", G = "public/assets/pieces", OUT = "public/assets/hill"; mkdirSync(OUT, { recursive: true });
+const M = 17, T = "art/raw/tripo", P = "art/raw/ph", G = "art/webp/pieces", OUT = "art/webp/hill"; mkdirSync(OUT, { recursive: true });
 const ph = (id) => `${P}/${id}/${id}.gltf`;
 /** çıktı: [kaynak, boy (m), dönüş (derece), üçgen, renk dokusu, diğer dokular, hata payı] */
 const JOBS = {

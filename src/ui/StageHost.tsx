@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { startPosition, type Position } from "../engine/board.ts";
 import { useTranslations } from "next-intl";
-import { canMove, hasWebGL, legal, marksOf, shown, tap, useStore } from "../game/store.ts";
+import { canMove, legal, marksOf, notify, shown, tap, useStore } from "../game/store.ts";
+import { hasWebGL } from "../game/webgl.ts";
 import { landed, lifted } from "./Sound.tsx";
+import { report } from "../game/crash.ts";
+import { isCalm, useSettings } from "../game/settings.ts";
 import { POSES, Stage } from "../three/stage.ts";
 
 /** Tek sahne bütün ekranların arkasında yaşar; böylece kamera kurulumdan maça kesintisiz uçar. */
@@ -13,19 +16,22 @@ const waiting = new Set<(s: Stage) => void>();
 export function whenStage(f: (s: Stage) => void): () => void { if (stage) { f(stage); return () => {}; } waiting.add(f); return () => void waiting.delete(f); }
 
 export function StageHost() {
-  const t = useTranslations(), box = useRef<HTMLDivElement>(null), [load, setLoad] = useState(0), [ready, setReady] = useState(false), [failed, setFailed] = useState(false), tour = useStore((s) => s.tour);
+  const t = useTranslations(), box = useRef<HTMLDivElement>(null), [load, setLoad] = useState(0), [ready, setReady] = useState(false), [failed, setFailed] = useState(false), [lost, setLost] = useState(false), tour = useStore((s) => s.tour);
   useEffect(() => {
     if (!hasWebGL) { document.documentElement.dataset.ready = "1"; return; }
     let dead = false, s: Stage;
     const canvas = document.createElement("canvas"); canvas.setAttribute("role", "img"); box.current!.append(canvas);
-    try { s = new Stage(canvas); } catch (e) { console.error("sahne kurulamadı", e); setFailed(true); useStore.setState({ view: "2d" }); return; }
+    try { s = new Stage(canvas); } catch (e) { console.error("sahne kurulamadı", e); report("scene", e); setFailed(true); useStore.setState({ view: "2d" }); notify("no3d"); return; }
+    s.reduced = isCalm(); const offCalm = useSettings.subscribe(() => { s.reduced = isCalm(); });
+    // Bağlam geri gelene kadar düz tahta sahnenin yerine geçer; oyun kaybolmaz.
+    let was: "3d" | "2d" = "3d"; s.onLost = (lost) => { if (dead) return; document.documentElement.dataset.lost = String(lost); if (lost) { was = useStore.getState().view; report("context", "webgl context lost"); useStore.setState({ view: "2d" }); notify("lost3d"); } else useStore.setState({ view: was }); setLost(lost); };
     void s.setDay(useStore.getState().day, true);
     s.load((k) => !dead && setLoad(k)).then(() => {
       if (dead) return;
       s.onPick = (q) => useStore.getState().screen === "match" && tap(q); s.onLand = (a, b, x) => useStore.getState().screen === "match" ? landed(a, b, x) : landed(a, b, x * .3); s.setPosition(shown(useStore.getState())); s.onTour = (on) => { if (on) document.documentElement.dataset.tour = "1"; else delete document.documentElement.dataset.tour; useStore.setState({ tour: on }); }; stage = s; if (process.env.NODE_ENV !== "production") Object.assign(window, { stage: s });
       for (const f of waiting) f(s); waiting.clear(); setReady(true); document.documentElement.dataset.ready = "1";
-    }).catch((e) => { if (dead) return; console.error("sahne yüklenemedi", e); setFailed(true); useStore.setState({ view: "2d" }); document.documentElement.dataset.ready = "1"; });
-    return () => { dead = true; stage = null; s.dispose(); canvas.remove(); };
+    }).catch((e) => { if (dead) return; console.error("sahne yüklenemedi", e); report("scene", e); setFailed(true); notify("no3d"); useStore.setState({ view: "2d" }); document.documentElement.dataset.ready = "1"; });
+    return () => { dead = true; stage = null; offCalm(); s.dispose(); canvas.remove(); };
   }, []);
 
   // Oyun durumunu sahneye yansıt: bir hamle ilerlediyse oynat, yoksa konumu kur.
@@ -53,7 +59,7 @@ export function StageHost() {
   const screen = useStore((s) => s.screen), view = useStore((s) => s.view);
   useEffect(() => {
     if (!ready || !stage) return;
-    const s = stage, fit = () => {
+    if (lost) return; const s = stage, fit = () => {
       const wide = innerWidth > 900, set = screen === "setup" || screen === "profile" || screen === "rules";
       if (screen === "home") s.setInset(0, 0); else if (wide) s.setInset(set ? 520 : 348, 0); else s.setInset(0, set ? innerHeight * .62 : 0);
       if (s.isFlat) s.setFlat(true);
@@ -61,7 +67,7 @@ export function StageHost() {
     fit(); addEventListener("resize", fit);
     if (screen === "match" && view === "2d") s.setFlat(true); else { const was = s.isFlat; s.setFlat(false); if (screen === "match") void s.fly(POSES.match, was ? 1300 : 3200); else if (screen !== "home") void s.fly(POSES.setup, 3000); }
     return () => removeEventListener("resize", fit);
-  }, [ready, screen, view]);
+  }, [ready, screen, view, lost]);
 
   const day = useStore((s) => s.day);
   useEffect(() => { box.current?.querySelector("canvas")?.setAttribute("aria-label", t("stage.board")); }, [t]);

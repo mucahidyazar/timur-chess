@@ -2,15 +2,17 @@ import { useLayoutEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "../i18n/navigation.ts";
 import { LANGUAGES, routing } from "../i18n/routing.ts";
-import { go, hasWebGL, useStore } from "../game/store.ts";
+import { go, useStore } from "../game/store.ts";
+import { hasWebGL } from "../game/webgl.ts";
 import { useChooseLanguage } from "./Root.tsx";
+import { SettingsButton } from "./Settings.tsx";
 import { DayToggle, SoundToggle, WatchOpening } from "./Sound.tsx";
 
 /** Oyunun adı. Menüde büyük durur, başka her yerde sol üste yerleşir; aynı iki sözcük arada yürür, hiç kaybolmaz. */
 function Brand() {
   const t = useTranslations(), lang = useLocale(), screen = useStore((s) => s.screen), hero = useStore((s) => s.screen === "home" && s.top && !s.tour), box = useRef<HTMLAnchorElement>(null);
   useLayoutEffect(() => {
-    const el = box.current!, [a, b] = el.querySelectorAll("span");
+    const el = box.current!, [a, b] = el.querySelectorAll("span") as unknown as [HTMLElement, HTMLElement];
     const place = (jump: boolean) => {
       const at = document.querySelectorAll(".hero-title span"), o = el.getBoundingClientRect(), k = parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(a).fontSize), w = a.offsetWidth * k, gap = parseFloat(getComputedStyle(el).fontSize) * .3;
       el.dataset.jump = String(jump); el.style.width = `${w + gap + b.offsetWidth * k}px`;
@@ -31,5 +33,5 @@ export function Bar() {
     {hero && <WatchOpening />}
     <SoundToggle />
     <div className="langs" role="group" aria-label={t("bar.language")}>{routing.locales.map((l) => <button key={l} lang={l} aria-label={LANGUAGES[l]} title={LANGUAGES[l]} aria-pressed={l === lang} onClick={() => choose(l)}>{l.toUpperCase()}</button>)}</div>
-    {hasWebGL && <DayToggle />}</div></header>;
+    {hasWebGL && <DayToggle />}<SettingsButton /></div></header>;
 }

@@ -1,11 +1,10 @@
 import {
   BufferGeometry, CanvasTexture, Color, CylinderGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Material, type Texture,
+  MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Vector2, Vector3, type Material, type Texture,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { isPawn, PROMOTES, sideOf, SQUARES, T, typeOf, type Position, type Side } from "../engine/board.ts";
 import { worldX, worldZ } from "./layout.ts";
+import { gltf, texture } from "./loaders.ts";
 import type { Textures } from "./textures.ts";
 
 export const ARMIES = ["timurid", "ottoman"] as const;
@@ -31,10 +30,10 @@ export interface Model { geometry: BufferGeometry; material: Material; base: Mat
 let models: Promise<Map<string, Model>> | null = null;
 export function loadModels(progress: (done: number, total: number) => void = () => {}): Promise<Map<string, Model>> {
   if (models) return models;
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), names = ARMIES.flatMap((a) => KINDS.map((k) => `${a}-${k}`));
+  const names = ARMIES.flatMap((a) => KINDS.map((k) => `${a}-${k}`));
   let done = 0;
   models = Promise.all(names.map(async (n): Promise<[string, Model]> => {
-    const { scene } = await loader.loadAsync(`/assets/pieces/${n}.glb`);
+    const { scene } = await gltf.loadAsync(`/assets/pieces/${n}.glb`);
     let mesh: Mesh | undefined; scene.updateMatrixWorld(true); scene.traverse((o) => { if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh; });
     if (!mesh) throw new Error(`${n}: modelde ağ yok`);
     const material = mesh.material as MeshStandardMaterial;
@@ -48,7 +47,7 @@ export function loadModels(progress: (done: number, total: number) => void = () 
 /** Taşın kaba hacmi: ışının gövdeye gerçekten değip değmediği buradan okunur. Kenarı G hücrelik ızgara, hücre CELL birim. */
 const G = 34, CELL = .06;
 function volume({ geometry, base }: Model): Uint8Array {
-  const grid = new Uint8Array(G * G * G), p = geometry.attributes.position, v = new Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(base); const x = Math.floor(v.x / CELL + G / 2), y = Math.floor(v.y / CELL), z = Math.floor(v.z / CELL + G / 2); if (x >= 0 && x < G && y >= 0 && y < G && z >= 0 && z < G) grid[(y * G + z) * G + x] = 1; }
+  const grid = new Uint8Array(G * G * G), p = geometry.attributes.position!, v = new Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(base); const x = Math.floor(v.x / CELL + G / 2), y = Math.floor(v.y / CELL), z = Math.floor(v.z / CELL + G / 2); if (x >= 0 && x < G && y >= 0 && y < G && z >= 0 && z < G) grid[(y * G + z) * G + x] = 1; }
   return grid;
 }
 const ease = (k: number) => (k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
@@ -83,12 +82,12 @@ export class Pieces {
     }
     // Torna taş kaide; ortasındaki oyma kuşak ayrı bir şerittir.
     const p = [[0, 0], [1, 0], [1.02, .012], [1.02, .038], [.985, .052], [.955, .058], [.955, .128], [.985, .134], [1.0, .146], [1.0, .168], [.985, .182], [.955, BASE_H], [.6, BASE_H + .003], [0, BASE_H]];
-    const lathe = new LatheGeometry(p.map(([a, b]) => new Vector2(a, b)), 56), uv = lathe.attributes.uv, pos = lathe.attributes.position;
+    const lathe = new LatheGeometry(p.map(([a, b]) => new Vector2(a, b)), 56), uv = lathe.attributes.uv!, pos = lathe.attributes.position!;
     for (let i = 0; i < uv.count; i++) { // üst yüz düzlemsel, yan yüz sarmal doku alır
       const y = pos.getY(i); if (y > .17) uv.setXY(i, pos.getX(i) * .16 + .4, pos.getZ(i) * .16 + .4); else uv.setXY(i, uv.getX(i) * .9, y * .16 + .1);
     }
     const stone = new MeshStandardMaterial({ map: t.stone.map, normalMap: t.stone.normalMap, roughnessMap: t.stone.arm, aoMap: t.stone.arm, roughness: .95, normalScale: new Vector2(1.1, 1.1) });
-    const ring = new CylinderGeometry(.968, .968, .072, 56, 1, true), ruv = ring.attributes.uv; ring.translate(0, .093, 0);
+    const ring = new CylinderGeometry(.968, .968, .072, 56, 1, true), ruv = ring.attributes.uv!; ring.translate(0, .093, 0);
     for (let i = 0; i < ruv.count; i++) ruv.setX(i, ruv.getX(i) * 6);
     const carved = new MeshStandardMaterial({ normalMap: t.reliefNormal, normalScale: new Vector2(1.6, 1.6), aoMap: t.reliefAo, roughness: .82, map: t.reliefHeight });
     carved.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "diffuseColor.rgb *= mix(.28, 1.25, smoothstep(.05, .8, texture2D(map, vMapUv).r));"); };
@@ -140,7 +139,7 @@ export class Pieces {
   tween(a: Position, b: Position, k: number) {
     this.latest = [a, b, k]; for (const x of this.meshes.values()) x.n = 0;
     this.placed.length = 0;
-    const from = new Map<number, number>(); for (let s = 0; s < SQUARES; s++) if (a.ids[s]) from.set(a.ids[s], s);
+    const from = new Map<number, number>(); for (let s = 0; s < SQUARES; s++) if (a.ids[s]) from.set(a.ids[s]!, s);
     const seen = new Set<number>(); let n = 0, w = 0;
     const put = (code: number, id: number, square: number, x: number, y: number, z: number, scale = 1, tilt = 0) => {
       const t = typeOf(code), side = sideOf(code), kind = kindOf(t), e = this.meshes.get(`${ARMIES[side]}-${kind}`)!, [r0, h] = SHAPE[kind];
@@ -154,7 +153,7 @@ export class Pieces {
       this.m.compose(this.v.set(x, y, z), this.q, this.s.set(r, scale, r));
       this.body.setMatrixAt(n, this.m); this.band.setMatrixAt(n, this.m);
       const royal = t <= 3, tone = side ? [.88, .84, .86] : [.64, .62, .65];
-      const lit = 1 + Math.abs(hot) * .9; this.body.setColorAt(n, (royal ? this.c.setRGB(.95, .78, .5) : this.c.setRGB(tone[0], tone[1], tone[2])).multiply(this.warmth.setRGB(lit * (hot ? 1.1 : 1), hot < 0 ? 1 - hot * -.5 : lit, hot < 0 ? 1 - hot * -.55 : 1 + (lit - 1) * .4)));
+      const lit = 1 + Math.abs(hot) * .9; this.body.setColorAt(n, (royal ? this.c.setRGB(.95, .78, .5) : this.c.setRGB(tone[0]!, tone[1]!, tone[2]!)).multiply(this.warmth.setRGB(lit * (hot ? 1.1 : 1), hot < 0 ? 1 - hot * -.5 : lit, hot < 0 ? 1 - hot * -.55 : 1 + (lit - 1) * .4)));
       this.band.setColorAt(n, royal ? this.c.setRGB(.52, .33, .12) : side ? this.c.setRGB(.44, .39, .33) : this.c.setRGB(.33, .315, .29));
       const lift = clamp01(1 - y * .9), b = r * 1.34;
       this.blob.setMatrixAt(n, this.m.compose(this.v.set(x + y * .12, .004, z - y * .1), this.q.identity(), this.s.set(b * (.4 + .6 * lift), 1, b * (.4 + .6 * lift))));
@@ -172,12 +171,12 @@ export class Pieces {
       const id = b.ids[s]; if (!id) continue;
       seen.add(id);
       const o = from.get(id) ?? s;
-      if (o === s || k >= 1) { put(k >= 1 ? b.board[s] : a.board[o], id, s, worldX(s), 0, worldZ(s)); continue; }
+      if (o === s || k >= 1) { put(k >= 1 ? b.board[s]! : a.board[o]!, id, s, worldX(s), 0, worldZ(s)); continue; }
       const e = ease(clamp01(k)), x0 = worldX(o), z0 = worldZ(o), x1 = worldX(s), z1 = worldZ(s), d = Math.hypot(x1 - x0, z1 - z0);
-      put(a.board[o], id, s, x0 + (x1 - x0) * e, Math.sin(e * Math.PI) ** .8 * Math.min(1.5, .55 + d * .16), z0 + (z1 - z0) * e, 1, Math.sin(e * Math.PI * 2) * -.07 * Math.sign(z1 - z0 || 1));
+      put(a.board[o]!, id, s, x0 + (x1 - x0) * e, Math.sin(e * Math.PI) ** .8 * Math.min(1.5, .55 + d * .16), z0 + (z1 - z0) * e, 1, Math.sin(e * Math.PI * 2) * -.07 * Math.sign(z1 - z0 || 1));
     }
     if (k < 1) for (const [id, s] of from) if (!seen.has(id)) { // alınan taş: vuruş anında devrilir ve kaybolur
-      const f = clamp01((k - .66) / .34); put(a.board[s], id, s, worldX(s), -.1 * f, worldZ(s), 1 - f * f * .98, f * 1.1 * (sideOf(a.board[s]) ? -1 : 1));
+      const f = clamp01((k - .66) / .34); put(a.board[s]!, id, s, worldX(s), -.1 * f, worldZ(s), 1 - f * f * .98, f * 1.1 * (sideOf(a.board[s]!) ? -1 : 1));
     }
     for (const x of this.meshes.values()) { x.mesh.count = x.n; x.mesh.visible = x.n > 0; x.mesh.instanceMatrix.needsUpdate = true; x.hot.needsUpdate = true; }
     for (const x of [this.body, this.band, this.blob]) { x.count = n; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
@@ -186,4 +185,4 @@ export class Pieces {
   dispose() { for (const x of this.meshes.values()) x.mesh.dispose(); for (const x of [this.body, this.band, this.blob, this.badge]) { x.geometry.dispose(); (x.material as Material).dispose(); x.dispose(); } }
 }
 /** Taş simgeleri: 6 × 2 hücrelik silüet atlası (KINDS sırası). */
-export const loadIcons = async () => { const t = await new TextureLoader().loadAsync("/assets/icons.webp"); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; };
+export const loadIcons = async () => { const t = await texture("icons.webp", true); t.anisotropy = 4; return t; };

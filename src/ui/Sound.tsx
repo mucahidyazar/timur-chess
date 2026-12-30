@@ -9,7 +9,7 @@ const men = (p: Position) => p.board.reduce((n, c) => n + (c ? 1 : 0), 0);
 let turnOf = 0;
 /** Taş tahtaya değdiği an çalınır; sahne yoksa hamleyle birlikte. x: karenin yatay yeri (-6..6). */
 export function landed(a: Position, b: Position, x = 0) {
-  const pan = x / 11, rate = .95 + Math.random() * .1, m = useStore.getState().game?.moves.at(-1), place = (["place-1", "place-2", "place-3"] as const)[turnOf++ % 3];
+  const pan = x / 11, rate = .95 + Math.random() * .1, m = useStore.getState().game?.moves.at(-1), place = (["place-1", "place-2", "place-3"] as const)[turnOf++ % 3]!;
   if (m?.kind === "swap" && last(useStore.getState().game!) === b) sfx("swap", .8, { pan }); else if (men(b) < men(a)) { sfx(Math.random() < .5 ? "capture-1" : "capture-2", .95, { rate, pan }); sfx(place, .6, { rate: rate * .9, pan, delay: .05 }); } else sfx(place, .85, { rate, pan });
   if (inCheck(b.board, b.turn)) sfx("check", .7, { delay: .15 });
 }

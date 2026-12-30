@@ -9,8 +9,8 @@ const RAD = Math.PI / 180, LAT = 39.93 * RAD, SUN = 20.7 * RAD, MOON = -13 * RAD
 /** Saat açısı ve sapma açısından gökteki yön. */
 const place = (v: Vector3, hour: number, dec: number) => { const h = hour * RAD; return v.set(Math.cos(dec) * Math.sin(h), Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(h), Math.cos(LAT) * Math.sin(dec) - Math.sin(LAT) * Math.cos(dec) * Math.cos(h)); };
 /** Verilen noktalardan taşmadan geçen, iki ucunda duran yumuşak eğri. */
-const track = (p: [number, number][]) => { const d = p.slice(1).map(([x, y], i) => (y - p[i][1]) / (x - p[i][0])), m = p.map((_, i) => (i === 0 || i === p.length - 1 || d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i])));
-  return (q: number) => { const i = Math.min(p.length - 2, Math.max(0, p.findIndex(([x]) => q < x) - 1 + (q >= p[p.length - 1][0] ? p.length : 0))), [a, y] = p[i], [b, z] = p[i + 1], h = b - a, t = (Math.min(1, Math.max(0, q)) - a) / h; return (2 * t ** 3 - 3 * t * t + 1) * y + (t ** 3 - 2 * t * t + t) * h * m[i] + (3 * t * t - 2 * t ** 3) * z + (t ** 3 - t * t) * h * m[i + 1]; }; };
+const track = (p: [number, number][]) => { const d = p.slice(1).map(([x, y], i) => (y - p[i]![1]) / (x - p[i]![0])), m = p.map((_, i) => (i === 0 || i === p.length - 1 || d[i - 1]! * d[i]! <= 0 ? 0 : (2 * d[i - 1]! * d[i]!) / (d[i - 1]! + d[i]!)));
+  return (q: number) => { const i = Math.min(p.length - 2, Math.max(0, p.findIndex(([x]) => q < x) - 1 + (q >= p[p.length - 1]![0] ? p.length : 0))), [a, y] = p[i]!, [b, z] = p[i + 1]!, h = b - a, t = (Math.min(1, Math.max(0, q)) - a) / h; return (2 * t ** 3 - 3 * t * t + 1) * y + (t ** 3 - 2 * t * t + t) * h * m[i]! + (3 * t * t - 2 * t ** 3) * z + (t ** 3 - t * t) * h * m[i + 1]!; }; };
 /** Geçişler (ilerleme 0..1): güneşin saati ve kameranın baktığı yön (derece; 0 doğu, 90 güney, 180 batı). Önce batan izlenir, sonra karşı ufukta doğan. */
 export const LAPSE = {
   day: { hour: track([[0, 131], [.34, 228], [.50, 247], [.61, 250.5], [.77, 258], [.88, 267], [1, 291.1]]), look: track([[0, 0], [.32, 135], [.46, 164], [.56, 170], [.77, 333], [.9, 352], [1, 360]]) },
@@ -27,9 +27,9 @@ const KEYS: [number, Key][] = [
   [29, { top: [.045, .150, .480], mid: [.150, .340, .740], low: [.40, .570, .780], glow: [.26, .22, .14], cloud: [1.05, 1.02, .98], haze: [.27, .36, .49], beam: [.40, .30, .17], light: [1, .84, .62], power: 7, env: .92, stars: 0, lamp: 0, mist: .42 }],
 ];
 const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-const mix = <T extends number | RGB>(a: T, b: T, k: number): T => (typeof a === "number" ? a + ((b as number) - a) * k : (a as RGB).map((x, i) => x + ((b as RGB)[i] - x) * k)) as T;
+const mix = <T extends number | RGB>(a: T, b: T, k: number): T => (typeof a === "number" ? a + ((b as number) - a) * k : (a as RGB).map((x, i) => x + ((b as RGB)[i]! - x) * k)) as T;
 function at(e: number): Key {
-  const i = Math.max(0, KEYS.findLastIndex(([x]) => x <= e)), [a, p] = KEYS[i], [b, q] = KEYS[Math.min(i + 1, KEYS.length - 1)], k = b > a ? Math.min(1, Math.max(0, (e - a) / (b - a))) : 0;
+  const i = Math.max(0, KEYS.findLastIndex(([x]) => x <= e)), [a, p] = KEYS[i]!, [b, q] = KEYS[Math.min(i + 1, KEYS.length - 1)]!, k = b > a ? Math.min(1, Math.max(0, (e - a) / (b - a))) : 0;
   return Object.fromEntries((Object.keys(p) as (keyof Key)[]).map((n) => [n, mix(p[n], q[n], k)])) as unknown as Key;
 }
 

@@ -3,14 +3,14 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, flatten, join, meshopt, prune, simplify, textureCompress, transformMesh, weld, dequantize } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
-import { readdirSync, mkdirSync, existsSync, statSync } from "node:fs";
+import { readdirSync, mkdirSync, statSync } from "node:fs";
 import sharp from "sharp";
 // [yükseklik, en büyük taban genişliği, üçgen hedefi, y ekseninde ek dönüş (derece)]
 const SPEC = { king: [1.62, .8, 30000], prince: [1.36, .74, 22000], general: [1.44, .76, 24000], vizier: [1.4, .74, 24000], giraffe: [1.72, .9, 20000], picket: [1.34, .94, 24000], knight: [1.42, .94, 26000], rook: [1.3, .72, 18000], elephant: [1.5, 1.0, 28000], camel: [1.46, 1.0, 26000], engine: [1.02, .94, 22000], pawn: [1.04, .64, 13000] };
 const TURN = JSON.parse(process.env.TURN ?? "{}");
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
-const out = "public/assets/pieces"; mkdirSync(out, { recursive: true });
+const out = "art/webp/pieces"; mkdirSync(out, { recursive: true });
 const pick = process.argv.slice(2);
 await Promise.all(readdirSync("art/raw/tripo").filter((f) => f.endsWith(".glb") && (!pick.length || pick.some((p) => f.includes(p)))).map(async (f) => {
   const name = f.replace(".glb", ""), kind = name.split("-")[1], [h, w, tris] = SPEC[kind];

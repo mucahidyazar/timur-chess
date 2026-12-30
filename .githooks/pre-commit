@@ -1,0 +1,15 @@
+#!/bin/sh
+# Commit kapısı: lint, tür, birim ve tarayıcı testleri. Tarayıcı testleri yalnız burada çalışır; Coolify'daki derleme onları çalıştırmaz.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  echo "Testler çalışma klasöründe koşar; commit'e girmeyen değişiklik var. Hepsini ekle ya da kenara al." >&2
+  exit 1
+fi
+tree=$(git write-tree)
+npm run check
+npm run e2e
+if [ "$(git write-tree)" != "$tree" ] || ! git diff --quiet; then
+  echo "Testler sırasında dosyalar değişti; gözden geçirip yeniden commit et." >&2
+  exit 1
+fi

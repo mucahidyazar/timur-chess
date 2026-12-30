@@ -49,7 +49,7 @@ export function at(file: number, rank: number): number {
 /** Yalnız 110 ana kare. */
 export const onBoard = (file: number, rank: number) => (file >= 0 && file < FILES && rank >= 0 && rank < RANKS ? rank * FILES + file : -1);
 
-export const squareName = (s: number) => (s >= 110 ? (s === WHITE_CITADEL ? "l2" : "z9") : "abcdefghijk"[s % FILES] + (Math.floor(s / FILES) + 1));
+export const squareName = (s: number) => (s >= 110 ? (s === WHITE_CITADEL ? "l2" : "z9") : "abcdefghijk"[s % FILES]! + (Math.floor(s / FILES) + 1));
 
 const BACK: (PieceType | 0)[] = [T.elephant, 0, T.camel, 0, T.engine, 0, T.engine, 0, T.camel, 0, T.elephant];
 const MAIN: PieceType[] = [T.rook, T.knight, T.picket, T.giraffe, T.general, T.king, T.vizier, T.giraffe, T.picket, T.knight, T.rook];

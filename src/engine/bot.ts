@@ -20,7 +20,7 @@ export function evaluate(p: Position): number {
   for (let i = 0; i < SQUARES; i++) {
     const c = p.board[i];
     if (!c) continue;
-    const t = typeOf(c), s = sideOf(c), r = s ? 9 - RANK_OF[i] : RANK_OF[i], centre = 5 - Math.abs(FILE_OF[i] - 5);
+    const t = typeOf(c), s = sideOf(c), r = s ? 9 - RANK_OF[i]! : RANK_OF[i]!, centre = 5 - Math.abs(FILE_OF[i]! - 5);
     let v = valueOf(t);
     if (isPawn(t)) v += (r - 2) * 9 + centre * 2 + (r >= 7 ? 45 : 0);
     else if (t === T.king) v += r <= 1 ? 25 : -r * 9;
@@ -33,7 +33,7 @@ export function evaluate(p: Position): number {
 export function search(root: Position, level: Level, random: () => number = Math.random): Move | null {
   const cfg = LEVELS[level], deadline = performance.now() + cfg.ms;
   let nodes = 0, stopped = false;
-  const gain = (p: Position, m: Move) => (m.kind === "move" && p.board[m.to] ? valueOf(typeOf(p.board[m.to])) * 10 - valueOf(typeOf(p.board[m.from])) : 0);
+  const gain = (p: Position, m: Move) => (m.kind === "move" && p.board[m.to] ? valueOf(typeOf(p.board[m.to]!)) * 10 - valueOf(typeOf(p.board[m.from]!)) : 0);
 
   function quiesce(p: Position, alpha: number, beta: number, depth: number): number {
     const stand = evaluate(p);
@@ -73,7 +73,7 @@ export function search(root: Position, level: Level, random: () => number = Math
 
   const scored = legalMoves(root).map((move) => ({ move, score: gain(root, move), bias: (random() - 0.5) * cfg.noise }));
   if (!scored.length) return null;
-  let best = scored.sort((a, b) => b.score - a.score)[0].move;
+  let best = scored.sort((a, b) => b.score - a.score)[0]!.move;
   for (let depth = 1; depth <= cfg.depth && !stopped; depth++) {
     let alpha = -Infinity, leader = best;
     for (const s of scored) {

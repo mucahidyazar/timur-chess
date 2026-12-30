@@ -24,13 +24,13 @@ const kingPawnHome = (s: Side) => sq(5, s === 0 ? 2 : RANKS - 3);
 
 export function royalsOf(board: Uint8Array, side: Side): number[] {
   const out: number[] = [];
-  for (let i = 0; i < SQUARES; i++) if (board[i] && isRoyal(typeOf(board[i])) && sideOf(board[i]) === side) out.push(i);
-  return out.sort((a, b) => typeOf(board[a]) - typeOf(board[b]));
+  for (let i = 0; i < SQUARES; i++) if (board[i] && isRoyal(typeOf(board[i]!)) && sideOf(board[i]!) === side) out.push(i);
+  return out.sort((a, b) => typeOf(board[a]!) - typeOf(board[b]!));
 }
 
 /** Bir taşın ulaşabildiği kareler; şah güvenliğine bakmaz. */
 export function targets(board: Uint8Array, from: number, visit: (to: number) => void) {
-  const code = board[from], side = sideOf(code), t = typeOf(code), f = FILE_OF[from], r = RANK_OF[from];
+  const code = board[from]!, side = sideOf(code), t = typeOf(code), f = FILE_OF[from]!, r = RANK_OF[from]!;
   const land = (to: number) => {
     const c = board[to];
     if (!c || (sideOf(c) !== side && typeOf(c) !== T.pPawnWaiting)) visit(to);
@@ -61,7 +61,7 @@ export function targets(board: Uint8Array, from: number, visit: (to: number) => 
     for (const [dx, dy] of DIAG) {
       const elbow = onBoard(f + dx, r + dy);
       if (elbow < 0 || board[elbow]) continue;
-      for (const [sx, sy] of [[dx, 0], [0, dy]])
+      for (const [sx, sy] of [[dx, 0], [0, dy]] as const)
         for (let n = 1; ; n++) {
           const to = onBoard(f + dx + sx * n, r + dy + sy * n);
           if (to < 0) break;
@@ -77,7 +77,7 @@ export function targets(board: Uint8Array, from: number, visit: (to: number) => 
 }
 
 function reaches(board: Uint8Array, from: number, to: number): boolean {
-  const code = board[from], t = typeOf(code), dx = FILE_OF[to] - FILE_OF[from], dy = RANK_OF[to] - RANK_OF[from], ax = Math.abs(dx), ay = Math.abs(dy);
+  const code = board[from]!, t = typeOf(code), dx = FILE_OF[to]! - FILE_OF[from]!, dy = RANK_OF[to]! - RANK_OF[from]!, ax = Math.abs(dx), ay = Math.abs(dy);
   if (to >= 110) return false; // Hisardaki hükümdara kimse dokunamaz.
   switch (t) {
     case T.king: case T.prince: case T.adventitious: return ax <= 1 && ay <= 1;
@@ -96,7 +96,7 @@ function reaches(board: Uint8Array, from: number, to: number): boolean {
   if (from >= 110) return false;
   const sx = Math.sign(dx), sy = Math.sign(dy);
   if (t === T.giraffe) {
-    let f = FILE_OF[from] + sx, r = RANK_OF[from] + sy;
+    let f = FILE_OF[from]! + sx, r = RANK_OF[from]! + sy;
     while (r * FILES + f !== to) { if (board[r * FILES + f]) return false; if (ax > ay) f += sx; else r += sy; }
     return true;
   }
@@ -117,19 +117,19 @@ export const attackersOf = (board: Uint8Array, target: number, by: Side) =>
 /** Birden çok hükümdarı olan taraf şah çekilmiş sayılmaz; hükümdarlarından biri alınabilir. */
 export function inCheck(board: Uint8Array, side: Side): boolean {
   const r = royalsOf(board, side);
-  return r.length === 1 && attacked(board, r[0], other(side));
+  return r.length === 1 && attacked(board, r[0]!, other(side));
 }
 
 /** Hamleyi uygular ve yeni konumu döndürür. Yasallık denetimi çağırana aittir. */
 export function apply(p: Position, m: Move): Position {
-  const n = clone(p), { board, ids } = n, code = board[m.from], side = sideOf(code), t = typeOf(code);
+  const n = clone(p), { board, ids } = n, code = board[m.from]!, side = sideOf(code), t = typeOf(code);
   n.quiet = isPawn(t) || board[m.to] ? 0 : p.quiet + 1;
   if (m.kind === "swap") {
-    [board[m.from], board[m.to]] = [board[m.to], board[m.from]];
-    [ids[m.from], ids[m.to]] = [ids[m.to], ids[m.from]];
+    [board[m.from], board[m.to]] = [board[m.to]!, board[m.from]!];
+    [ids[m.from], ids[m.to]] = [ids[m.to]!, ids[m.from]!];
     n.swapUsed[side] = true;
   } else {
-    const id = ids[m.from];
+    const id = ids[m.from]!;
     let to = m.to, next: number = t;
     board[m.from] = 0; ids[m.from] = 0;
     if (m.kind === "drop") next = T.pPawnSecond;
@@ -150,15 +150,15 @@ function safeAfter(p: Position, m: Move): boolean {
 
 /** Bekleyen piyon, iki rakip taşı birden vuran ya da kaçamayan bir taşı vuran boş kareye konabilir. */
 function dropSquares(p: Position, from: number): number[] {
-  const side = sideOf(p.board[from]), dy = forward(side), out: number[] = [];
+  const side = sideOf(p.board[from]!), dy = forward(side), out: number[] = [];
   for (let s = 0; s < 110; s++) {
     if (p.board[s] || RANK_OF[s] === lastRank(side)) continue;
-    const hit = [-1, 1].map((dx) => onBoard(FILE_OF[s] + dx, RANK_OF[s] + dy)).filter((x) => x >= 0 && p.board[x] && sideOf(p.board[x]) !== side && typeOf(p.board[x]) !== T.pPawnWaiting);
+    const hit = [-1, 1].map((dx) => onBoard(FILE_OF[s]! + dx, RANK_OF[s]! + dy)).filter((x) => x >= 0 && p.board[x] && sideOf(p.board[x]) !== side && typeOf(p.board[x]) !== T.pPawnWaiting);
     if (hit.length === 2) out.push(s);
     else if (hit.length === 1) {
       let free = false;
-      p.board[s] = p.board[from];
-      targets(p.board, hit[0], () => { free = true; });
+      p.board[s] = p.board[from]!;
+      targets(p.board, hit[0]!, () => { free = true; });
       p.board[s] = 0;
       if (!free) out.push(s);
     }
@@ -184,8 +184,8 @@ export function pseudoMoves(p: Position): Move[] {
 
 function swapMoves(p: Position): Move[] {
   const royals = royalsOf(p.board, p.turn);
-  if (p.swapUsed[p.turn] || royals.length !== 1 || royals[0] >= 110) return [];
-  const from = royals[0], out: Move[] = [];
+  if (p.swapUsed[p.turn] || royals.length !== 1 || royals[0]! >= 110) return [];
+  const from = royals[0]!, out: Move[] = [];
   for (let to = 0; to < 110; to++) {
     const c = p.board[to];
     if (!c || sideOf(c) !== p.turn || to === from || typeOf(c) === T.pPawnWaiting) continue;

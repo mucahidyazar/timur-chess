@@ -4,7 +4,7 @@ import { legalMoves } from "../src/engine/rules.ts";
 import { GRACE, Room } from "../server/room.ts";
 
 const open = (minutes = 0) => { const r = new Room("ABCDEF", minutes, 0); r.seat(0, "A", "timur", 0); r.seat(1, "B", "bayezid", 0); return r; };
-const first = (r: Room) => encode(legalMoves(r.position)[0]);
+const first = (r: Room) => encode(legalMoves(r.position)[0]!);
 describe("oda", () => {
   it("yalnız sırası gelenin yasal hamlesini kabul eder", () => {
     const r = open(), m = first(r);

@@ -9,6 +9,7 @@ import { CAMP, Hill, HILL_STEPS, LAMP, loadHill, WIND } from "./hill.ts";
 import { worldX, worldZ } from "./layout.ts";
 import { loadIcons, loadModels, Pieces } from "./pieces.ts";
 import { HOUR, LAPSE, Sky } from "./sky.ts";
+import { prepare } from "./loaders.ts";
 import { loadTextures } from "./textures.ts";
 
 /** Kamera: hedef nokta çevresinde yön, eğim (radyan) ve uzaklık. */
@@ -26,7 +27,7 @@ export type PoseName = keyof typeof POSES;
 const KEYS = ["yaw", "pitch", "dist", "x", "y", "z", "fov", "focus", "fit", "seat", "exact"] as const;
 const BASE = { focus: 9, fit: 0, seat: 1, exact: 0 } as Record<string, number>;
 /** Uzaklık orantılı değişir: yüzlerce birimden tahtaya inerken yaklaşma hızı sabit hissedilir. */
-export const blend = (a: Pose, b: Pose, k: number): Pose => Object.fromEntries(KEYS.map((n) => [n, n === "dist" ? a.dist * (b.dist / a.dist) ** k : (a[n] ?? BASE[n]) + ((b[n] ?? BASE[n]) - (a[n] ?? BASE[n])) * k])) as unknown as Pose;
+export const blend = (a: Pose, b: Pose, k: number): Pose => Object.fromEntries(KEYS.map((n) => [n, n === "dist" ? a.dist * (b.dist / a.dist) ** k : (a[n] ?? BASE[n]!) + ((b[n] ?? BASE[n]!) - (a[n] ?? BASE[n]!)) * k])) as unknown as Pose;
 const smooth = (k: number) => k * k * k * (k * (k * 6 - 15) + 10);
 
 export class Stage {
@@ -50,7 +51,9 @@ export class Stage {
   readonly frames: number[] = [];
   /** Menü bir kez gösterildi; sonraki dönüşlerde kamera uçarak uzaklaşır. */
   warm = false;
-  controls = true; reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  controls = true; reduced = false;
+  /** Ekran kartı sahneyi bıraktı (true) ya da geri verdi (false). */
+  onLost: (lost: boolean) => void = () => {};
   onPick: (square: number) => void = () => {};
   private abort = new AbortController();
 
@@ -66,7 +69,7 @@ export class Stage {
   }
 
   async load(progress: (k: number) => void = () => {}) {
-    let step = 0; const total = 24 + HILL_STEPS, tick = () => progress(++step / total);
+    prepare(this.renderer); let step = 0; const total = 24 + HILL_STEPS, tick = () => progress(++step / total);
     const [t, models, icons, land] = await Promise.all([loadTextures(), loadModels(tick), loadIcons(), loadHill(tick)]);
     if (this.abort.signal.aborted) return;
     const s = this.scene;
@@ -76,7 +79,7 @@ export class Stage {
     key.castShadow = true;
     key.shadow.mapSize.setScalar(this.lite ? 2048 : 4096); key.shadow.radius = 4; key.shadow.bias = -.0004; key.shadow.normalBias = .03;
     this.hill = new Hill(t, land, this.lite, sky); this.post = new Post(this.ratio >= 1.5 ? 2 : 4, { sunDir: sky.u.sunDir, haze: sky.u.haze, beam: sky.u.beam, mist: sky.u.mist, lamp: sky.u.lamp, fires: { value: this.hill.glow }, camp: { value: new Vector3(...CAMP) } }); // yoğun ekranda 2 örnek yeter
-    this.light(this.hour); this.resize(); s.add(sky.mesh, key, lamp, lamp.target, buildBoard(t), this.hill.group, this.marks.glow, this.marks.mesh, this.sparks.points);
+    this.light(this.hour); this.resize(); s.add(sky.mesh, key, lamp, lamp.target, buildBoard(t), this.hill.group, this.marks.group, this.sparks.points);
     this.pieces = new Pieces(models, t, icons); s.add(this.pieces.group);
     await this.renderer.compileAsync(s, this.camera);
     if (this.abort.signal.aborted) return;
@@ -104,7 +107,7 @@ export class Stage {
   /** Kaydırma ile yönetilen an; kıvılcım isteğe bağlı. */
   setMoment(a: Position, b: Position, k: number, sparkle = false) {
     this.hop?.done(); this.hop = null; this.goal = k < .5 ? a : b; this.pieces.tween(a, b, k);
-    if (sparkle && !this.reduced) this.trail(a, b, 4);
+    if (sparkle && !this.reduced) this.trail(a, b, .24);
     this.touch(true);
   }
   /** Taşlar bulundukları yerden verilen konuma sessizce yürür (menüdeki oyundan başlangıç dizilişine dönüş gibi). */
@@ -115,11 +118,14 @@ export class Stage {
   play(a: Position, b: Position): Promise<void> {
     this.hop?.done(); this.hop = null; this.goal = b;
     if (this.reduced || document.hidden) { this.setPosition(b); this.land(a, b); return Promise.resolve(); }
-    let d = 0; for (let s = 0; s < SQUARES; s++) if (b.ids[s] && a.ids[s] !== b.ids[s]) { const o = a.ids.indexOf(b.ids[s]); if (o >= 0) d = Math.max(d, Math.hypot(worldX(s) - worldX(o), worldZ(s) - worldZ(o))); }
+    let d = 0; for (let s = 0; s < SQUARES; s++) if (b.ids[s] && a.ids[s] !== b.ids[s]) { const o = a.ids.indexOf(b.ids[s]!); if (o >= 0) d = Math.max(d, Math.hypot(worldX(s) - worldX(o), worldZ(s) - worldZ(o))); }
     return new Promise((done) => { this.hop = { a, b, start: performance.now(), ms: 420 + Math.min(420, d * 60), landed: false, quiet: false, done }; this.touch(); });
   }
   private land(a: Position, b: Position) { let x = 0; for (let s = 0; s < SQUARES; s++) if (b.ids[s] && a.ids[s] !== b.ids[s]) x = worldX(s); this.onLand(a, b, this.side ? -x : x); }
-  private trail(a: Position, b: Position, n: number) {
+  /** Uçan taşın ardındaki kıvılcımlar; rate milisaniyedeki tane sayısıdır, kare hızından bağımsızdır. */
+  private step = 0; private spill = 0;
+  private trail(a: Position, b: Position, rate: number) {
+    this.spill += this.step * rate; const n = Math.floor(this.spill); if (!n) return; this.spill -= n;
     for (const p of this.pieces.placed) if (p.y > .06 && a.ids[p.square] !== b.ids[p.square]) this.sparks.emit(p.x, p.y + .05, p.z, n, .35, .35, performance.now() / 1000);
   }
   setMarks(list: { square: number; kind: MarkKind }[]) { this.list = list; this.drawMarks(); }
@@ -171,7 +177,7 @@ export class Stage {
       if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > (e.pointerType === "mouse" ? 7 : 12)) { moved = true; this.pointer = null; }
       touches.set(e.pointerId, e);
       if (!this.controls || this.tour || !moved) return;
-      if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) this.zoom(pinch / d); pinch = d; return; }
+      if (touches.size === 2) { const [a, b] = [...touches.values()] as [PointerEvent, PointerEvent], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch) this.zoom(pinch / d); pinch = d; return; }
       this.wanted.yaw = MathUtils.clamp(this.wanted.yaw - (e.clientX - was.clientX) * .0042, -1.25, 1.25);
       this.wanted.pitch = MathUtils.clamp(this.wanted.pitch + (e.clientY - was.clientY) * .0034, -.5, .76); this.touch();
     }, { signal });
@@ -180,6 +186,9 @@ export class Stage {
     c.addEventListener("pointerleave", () => { this.pointer = null; }, { signal });
     c.addEventListener("wheel", (e) => { if (!this.controls) return; e.preventDefault(); this.zoom(Math.exp(e.deltaY * .0011)); }, { signal, passive: false });
     document.addEventListener("visibilitychange", () => this.touch(), { signal });
+    // three dokuları ve ağları kendisi yeniden yükler; burada yalnız bir kez hesaplanan gökyüzü ışığı ile gölgeler tazelenir.
+    c.addEventListener("webglcontextlost", () => this.onLost(true), { signal });
+    c.addEventListener("webglcontextrestored", () => { if (this.sky) this.light(this.hour); this.resize(); this.touch(true); this.onLost(false); }, { signal });
   }
   private zoom(k: number) { this.wanted.zoom = MathUtils.clamp(this.wanted.zoom * k, .34, 1.25); this.touch(); }
 
@@ -194,7 +203,7 @@ export class Stage {
     const t = -o.y / d.y, x = o.x + d.x * t, z = o.z + d.z * t; let flat = -1;
     if (t > 0) { const f = Math.round(x + 5), r = Math.round(4.5 - z); for (let s = SQUARES - 1; s >= 0; s--) if (FILE_OF[s] === f && RANK_OF[s] === r) { flat = s; break; } }
     if (this.wants(flat)) return flat;
-    let best = -1, near = pad; const at = new Vector3(), px = (y: number, p: { x: number; z: number }) => { at.set(p.x, y, p.z).project(this.camera); return [b.left + (at.x + 1) / 2 * b.width, b.top + (1 - at.y) / 2 * b.height]; };
+    let best = -1, near = pad; const at = new Vector3(), px = (y: number, p: { x: number; z: number }) => { at.set(p.x, y, p.z).project(this.camera); return [b.left + (at.x + 1) / 2 * b.width, b.top + (1 - at.y) / 2 * b.height] as const; };
     for (const p of this.pieces.placed) { if (!this.wants(p.square)) continue; const [x0, y0] = px(0, p), [x1, y1] = px(p.h * .85, p), dx = x1 - x0, dy = y1 - y0, k = MathUtils.clamp(((cx - x0) * dx + (cy - y0) * dy) / (dx * dx + dy * dy + 1e-6), 0, 1), w = Math.hypot(dx, dy) / p.h * p.r * .8, far = Math.hypot(cx - x0 - dx * k, cy - y0 - dy * k) - w; if (far < near) { near = far; best = p.square; } }
     return best >= 0 ? best : body >= 0 ? body : flat;
   }
@@ -204,7 +213,7 @@ export class Stage {
   private glow(dt: number) {
     const p = this.pointer, live = this.controls && !this.tour && !this.flatGoal && !this.hop, s = p && live && !this.flight ? this.pick(p.x, p.y) : -1, h = this.wants(s) ? s : -1;
     if (h !== this.hover) { this.hover = h; this.canvas.style.cursor = h >= 0 ? "pointer" : ""; this.drawMarks(); }
-    const goal = new Map<number, number>(); if (this.goal && live) { if (this.held >= 0) goal.set(this.goal.ids[this.held], .8); if (h >= 0 && this.goal.ids[h]) goal.set(this.goal.ids[h], this.prefer.has(h) ? -1 : 1); }
+    const goal = new Map<number, number>(); if (this.goal && live) { if (this.held >= 0) goal.set(this.goal.ids[this.held]!, .8); if (h >= 0 && this.goal.ids[h]) goal.set(this.goal.ids[h], this.prefer.has(h) ? -1 : 1); }
     if (this.pieces.warm(goal, this.reduced ? 1 : 1 - Math.exp(-dt / 70))) this.touch(true);
   }
 
@@ -217,7 +226,7 @@ export class Stage {
   private touch(shadows = false) { this.dirty = true; if (shadows) this.renderer.shadowMap.needsUpdate = true; }
   private frame = (now: number) => {
     this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(100, now - this.last); this.last = now;
+    const dt = this.step = Math.min(100, now - this.last); this.last = now;
     if (this.flight) {
       const f = this.flight, k = Math.min(1, (now - f.start) / f.ms); this.pose = blend(f.from, f.to, smooth(Math.max(0, k))); this.dirty = true;
       if (k >= 1) { this.flight = null; f.done(); }
@@ -227,7 +236,7 @@ export class Stage {
     const m = this.room, i = this.inset, e = 1 - Math.exp(-dt / 260);
     if (Math.abs(m.right - i.right) + Math.abs(m.bottom - i.bottom) > .3) { m.right += (i.right - m.right) * e; m.bottom += (i.bottom - m.bottom) * e; this.dirty = true; }
     if (this.hop) {
-      const h = this.hop, k = Math.min(1, Math.max(0, (now - h.start) / h.ms)); this.pieces.tween(h.a, h.b, k); if (!h.quiet && !this.flatGoal) this.trail(h.a, h.b, 5); this.touch(true);
+      const h = this.hop, k = Math.min(1, Math.max(0, (now - h.start) / h.ms)); this.pieces.tween(h.a, h.b, k); if (!h.quiet && !this.flatGoal) this.trail(h.a, h.b, .3); this.touch(true);
       if (k > .93 && !h.landed) { h.landed = true; this.land(h.a, h.b); if (!this.flatGoal) for (const p of this.pieces.placed) if (h.a.ids[p.square] !== h.b.ids[p.square] && p.y > 0) this.sparks.emit(p.x, .06, p.z, h.a.ids[p.square] ? 70 : 26, 1.5, h.a.ids[p.square] ? 1.3 : .5, now / 1000); }
       if (k >= 1) { this.hop = null; h.done(); }
     }

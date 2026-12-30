@@ -8,7 +8,7 @@ test("bota karşı 3D tahtada taş tıklanarak oynanır, bot yanıtlar, hamle ge
   await page.goto("/tr"); await ready(page); await page.getByRole("navigation").getByRole("button", { name: "Oyna", exact: true }).click(); await page.getByText("Çırak", { exact: true }).click();
   await page.getByRole("button", { name: "Savaşı başlat" }).click(); await page.waitForTimeout(3700);
   // Ekrandaki noktayı sahnenin kendi isabet hesabıyla bul, sonra gerçek fareyle tıkla.
-  const spot = (sq: number) => page.evaluate((s) => { const st = (window as never as { stage: { pick(x: number, y: number): number } }).stage; const hit: [number, number][] = []; for (let i = 0; i < innerWidth - 350; i += 8) for (let j = 0; j < innerHeight; j += 8) if (st.pick(i, j) === s) hit.push([i, j]); const [x, y] = hit[hit.length >> 1]; return { x, y }; }, sq);
+  const spot = (sq: number) => page.evaluate((s) => { const st = (window as never as { stage: { pick(x: number, y: number): number } }).stage; const hit: [number, number][] = []; for (let i = 0; i < innerWidth - 350; i += 8) for (let j = 0; j < innerHeight; j += 8) if (st.pick(i, j) === s) hit.push([i, j]); const [x, y] = hit[hit.length >> 1]!; return { x, y }; }, sq);
   const from = await page.evaluate(() => { const o = (window as never as { oyun: { get(): never; shown(s: never): never; legal(p: never): { from: number; to: number }[] } }).oyun; return o.legal(o.shown(o.get())).find((m) => m.to === 38)!; });
   let c = await spot(from.from); await page.mouse.click(c.x, c.y); await expect(page.locator(".card")).toBeVisible(); await page.waitForTimeout(200);
   c = await spot(from.to); await page.mouse.click(c.x, c.y); await expect(page.locator(".moves li")).toHaveCount(2, { timeout: 15_000 });
@@ -63,4 +63,35 @@ test("üzerine gelinen taş parlar, gövdesine tıklayınca seçilir", async ({ 
   await page.goto("/tr#setup"); await ready(page); await page.getByRole("button", { name: "Savaşı başlat" }).click(); await page.waitForTimeout(3700);
   const top = (sq: number) => page.evaluate((q) => { const s = (window as never as { stage: { pick(x: number, y: number): number } }).stage; for (let y = 60; y < innerHeight; y += 4) for (let x = 0; x < innerWidth - 350; x += 4) if (s.pick(x, y) === q) return { x: x + 2, y: y + 3 }; return null; }, sq);
   const own = await page.evaluate(() => [...(window as never as { stage: { mine: Set<number> } }).stage.mine]); for (const q of own.slice(0, 4)) { const c = (await top(q))!; expect(c).not.toBeNull(); await page.mouse.move(c.x, c.y); await expect(page.locator(".stage canvas")).toHaveCSS("cursor", "pointer"); await page.mouse.click(c.x, c.y); expect(await page.evaluate(() => (window as never as { oyun: { get(): { selected: number } } }).oyun.get().selected)).toBe(q); }
+});
+type Debug = { oyun: { get(): { game: { clocks: [number, number]; since: number }; view: string }; set(s: object): void }; stage: { pieces: { flat: number } } };
+const clocks = (p: Page) => p.evaluate(() => (window as never as Debug).oyun.get().game);
+test("aynı cihazdaki oyunun saati sekme gizlenince ve menüdeyken durur, dönüşte zaman sıçramaz", async ({ page }) => {
+  await page.goto("/tr#setup"); await ready(page); await page.getByText("Aynı masada", { exact: true }).click(); await page.getByText("10 dk", { exact: true }).click(); await page.getByRole("button", { name: "Savaşı başlat" }).click(); await flat(page); await cell(page, "e3").click(); await cell(page, "e4").click(); await page.waitForTimeout(700);
+  const hide = (on: boolean) => page.evaluate((h) => { Object.defineProperty(document, "hidden", { value: h, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+  await hide(true); const a = await clocks(page); expect(a.since).toBe(0); expect(a.clocks[1]).toBeLessThan(600_000); await page.waitForTimeout(1500); await hide(false); const b = await clocks(page); expect(b.clocks).toEqual(a.clocks); expect(b.since).toBeGreaterThan(0);
+  await page.locator(".brand").click(); const c = await clocks(page); expect(c.since).toBe(0); await page.waitForTimeout(800); await page.getByRole("button", { name: "Oyuna dön" }).click(); expect((await clocks(page)).clocks).toEqual(c.clocks);
+});
+test("ekran kartı sahneyi bırakınca oyun düz tahtada sürer, geri gelince 3D döner", async ({ page }) => {
+  await page.goto("/tr#setup"); await ready(page); await page.getByRole("button", { name: "Savaşı başlat" }).click(); await page.waitForTimeout(3700);
+  await page.evaluate(() => { const x = document.querySelector("canvas")!.getContext("webgl2")!.getExtension("WEBGL_lose_context")!; (window as never as { x: typeof x }).x = x; x.loseContext(); });
+  await expect(page.getByText("Ekran kartı 3D sahneyi bıraktı", { exact: false })).toBeVisible(); await expect(page.locator(".flat[data-solid=true]")).toBeVisible(); await cell(page, "e3").click(); await cell(page, "e4").click(); await expect(page.locator(".moves li")).toHaveCount(2, { timeout: 15_000 });
+  await page.evaluate(() => (window as never as { x: WEBGL_lose_context }).x.restoreContext()); await expect(page.getByRole("button", { name: "2D görünüm" })).toBeVisible(); await expect(page.locator(".flat")).toHaveCount(0); await page.waitForTimeout(800);
+  const lit = await page.locator(".stage canvas").screenshot(); expect(lit.length).toBeGreaterThan(300_000); // boş ya da siyah tuval çok daha küçük sıkışır
+});
+test("WebGL yoksa açık bir ileti çıkar ve oyun düz tahtada oynanır", async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, k: string, ...a: unknown[]) { return k.startsWith("webgl") ? null : get.call(this, k as "2d", ...a as []); } as typeof get; });
+  await page.goto("/tr"); await ready(page); await expect(page.getByText("3D sahneyi gösteremiyor", { exact: false })).toBeVisible(); await page.getByRole("button", { name: "Oyna", exact: true }).click(); await page.getByRole("button", { name: "Savaşı başlat" }).click();
+  await cell(page, "e3").click(); await expect(cell(page, "e4")).toHaveAttribute("data-mark", "move"); await cell(page, "e4").click(); await expect(page.locator(".moves li")).toHaveCount(2, { timeout: 15_000 });
+});
+test("ayarlar saklanır: ses düzeyleri ayrı, az hareket sahneyi durdurur; ilk maç ipuçları bir kez çıkar", async ({ page }) => {
+  await page.goto("/"); await ready(page); await page.getByRole("button", { name: "Settings" }).click(); await page.getByRole("slider", { name: "Music" }).fill("0.2"); await page.getByRole("checkbox", { name: "Less motion" }).check(); await page.getByRole("button", { name: "Done" }).click(); await page.reload(); await ready(page);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("timur-satranci-ayar")!))).toMatchObject({ music: .2, effects: 1, ambience: 1, calm: true }); await expect(page.locator("html")).toHaveAttribute("data-calm", "true"); expect(await page.evaluate(() => (window as never as { stage: { reduced: boolean } }).stage.reduced)).toBe(true);
+  await page.getByRole("button", { name: "Play", exact: true }).click(); await page.getByText("Same table", { exact: true }).click(); await page.getByRole("button", { name: "Start the battle" }).click(); await expect(page.getByText("Tap one of your pieces", { exact: false })).toBeVisible(); await page.getByRole("button", { name: "2D view" }).click();
+  await cell(page, "e3").click(); await expect(page.getByText("Tap a square with a diamond", { exact: false })).toBeVisible(); for (const [a, b] of [["e3", "e4"], ["e8", "e7"], ["f3", "f4"], ["f8", "f7"]] as const) { if (a !== "e3") await cell(page, a).click(); await cell(page, b).click(); } await expect(page.locator(".coach")).toHaveCount(0);
+});
+test("hakkında ve gizlilik sayfaları oyundan açılır, dili korur; bilinmeyen adres 404 verir", async ({ page }) => {
+  await page.goto("/tr"); await ready(page); await page.getByRole("button", { name: "Ayarlar" }).click(); const opened = page.waitForEvent("popup"); await page.getByRole("link", { name: "Hakkında ve emeği geçenler" }).click(); const about = await opened; await expect(about).toHaveURL(/\/tr\/about$/); await expect(about.getByRole("heading", { level: 1 })).toHaveText("Timur Satrancı hakkında"); await expect(about.getByRole("link", { name: "contact@mucahid.dev" })).toHaveAttribute("href", "mailto:contact@mucahid.dev");
+  await about.getByRole("link", { name: "Oyuna dön" }).click(); await expect(about).toHaveURL(/\/tr$/); await ready(about); await about.close(); await page.goto("/ru/privacy"); await expect(page.locator("html")).toHaveAttribute("lang", "ru"); await expect(page.getByText("30 декабря 2026", { exact: false })).toBeVisible();
+  const r = await page.goto("/tr/yok"); expect(r!.status()).toBe(404); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Bu kare tahtanın dışında");
 });

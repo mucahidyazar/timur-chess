@@ -21,7 +21,8 @@
     "unmute": "Sesi aç",
     "toDay": "Gündüze geç",
     "toNight": "Geceye geç",
-    "watch": "Açılışı izle"
+    "watch": "Açılışı izle",
+    "settings": "Ayarlar"
   },
   "stage": {
     "skip": "Geçmek için dokun",
@@ -141,7 +142,7 @@
   },
   "profile": {
     "name": "Adın",
-    "nextLevel": "Sonraki düzeye {n} tecrübe",
+    "nextLevel": "Sonraki düzeye {n, number} tecrübe",
     "played": "Oyun",
     "won": "Zafer",
     "captures": "Alınan taş",
@@ -263,6 +264,64 @@
     "otherWindow": "Bu oyun başka bir pencerede açıldı.",
     "noServer": "Sunucuya ulaşılamadı. Biraz sonra yeniden dene.",
     "roomFull": "Bu odada iki oyuncu zaten var.",
-    "rejected": "Hamle kabul edilmedi. Tahta sunucuyla eşitlendi."
+    "rejected": "Hamle kabul edilmedi. Tahta sunucuyla eşitlendi.",
+    "saveBroken": "Kayıtlı profilin okunamadı. Son sağlam kopya yüklendi, bozuk olan da saklandı.",
+    "no3d": "Bu cihaz ya da tarayıcı 3D sahneyi gösteremiyor (WebGL 2). 2D tahtada oynuyorsun.",
+    "lost3d": "Ekran kartı 3D sahneyi bıraktı. Oyun 2D sürüyor; 3D geri gelmezse sayfayı yenile."
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "music": "Müzik",
+    "ambience": "Ortam",
+    "effects": "Efektler",
+    "calm": "Az hareket",
+    "calmHow": "Kamera uçuşu, kıvılcım ve salınım olmaz",
+    "done": "Tamam",
+    "about": "Hakkında ve emeği geçenler",
+    "privacy": "Gizlilik",
+    "version": "Sürüm {x}"
+  },
+  "coach": {
+    "pick": "Bir taşına dokun. Oynayabilenler parlar.",
+    "move": "Ortasında elmas olan kareye dokunup oyna. Dolu köşeler taş alabileceğini gösterir.",
+    "look": "Kamerayı sürükleyerek çevir, tekerlekle ya da iki parmakla yaklaş.",
+    "goal": "Son hükümdar taşını mat eden kazanır. Sıkışırsan rakip hisara kaçıp berabere kal."
+  },
+  "about": {
+    "title": "Timur Satrancı hakkında",
+    "description": "Timur Satrancı'nda emeği geçenler, lisanslar ve iletişim.",
+    "intro": "Timur Satrancı, Emir Timur'un en sevdiği oyun olduğu anlatılan 112 kareli büyük satrancın ücretsiz tarayıcı oyunudur. Reklam, satın alma ve hesap yoktur.",
+    "made": "Yapan",
+    "madeText": "Tasarım ve geliştirme: Mucahid Yazar, <site>mucahid.dev</site>. Kod MIT lisansıyla açık kaynaktır ve <repo>GitHub</repo>'dadır.",
+    "credits": "Modeller, sesler ve yazı tipleri",
+    "poly": "Ahşap, taş ve toprak dokuları, kayalar: Poly Haven, CC0.",
+    "tripo": "Satranç taşları, hükümdarlar ve ordugâh modelleri: bir yapay zekâ 3D aracı olan Tripo ile bu oyun için üretildi.",
+    "eleven": "Müzik ve ses efektleri: bir yapay zekâ ses aracı olan ElevenLabs ile bu oyun için üretildi.",
+    "fonts": "Yazı tipleri: Cinzel, Forum ve Alegreya Sans, SIL Open Font License 1.1.",
+    "code": "three.js, React, Next.js, next-intl, Zustand ve ws ile yapıldı; hepsi MIT lisanslıdır.",
+    "full": "Tam liste <assets>ASSETS.md</assets> dosyasındadır.",
+    "contact": "Hata mı buldun, önerin mi var?",
+    "contactText": "<mail>contact@mucahid.dev</mail> adresine yaz ya da <issues>GitHub</issues>'da kayıt aç. Sürüm numarasını da eklersen işimiz kolaylaşır.",
+    "play": "Oyuna dön"
+  },
+  "privacy": {
+    "title": "Gizlilik",
+    "description": "Timur Satrancı neyi saklar, neyi gönderir ve neyi hiç toplamaz.",
+    "updated": "Son güncelleme: {date}",
+    "intro": "Hesap açmadan oynarsın. Reklam, ziyaretçi ölçümü ve seni izleyen çerez yoktur.",
+    "device": "Cihazında duranlar",
+    "deviceText": "Profil adın, tecrüben, nişanların ve ayarların yalnız tarayıcında saklanır. Site verilerini silersen onlar da silinir. Biz göremeyiz.",
+    "online": "Çevrim içi oyun",
+    "onlineText": "Oda kurduğunda ya da katıldığında sunucu yazdığın adı, komutanını, tarafını ve hamlelerini alır ve rakibine gösterir. Odalar yalnız bellekte durur; son hareketten sonra bir saat içinde ya da sunucu yeniden başlayınca silinir.",
+    "crash": "Çökme bildirimi",
+    "crashText": "Oyun bozulursa hata metnini, oyunun sürümünü, tarayıcı ve cihaz ailesini gönderir. Bildirimde ad, oda kodu, IP adresi ya da kimlik yazmaz. Bildirimler sunucu günlüğünde durur ve yalnız hatayı düzeltmek için kullanılır.",
+    "network": "Bağlantı",
+    "networkText": "Site Cloudflare üzerinden sunulur. Cloudflare, trafiği taşımak ve siteyi korumak için IP adresini işler. Biz IP adresi saklamayız.",
+    "contact": "Sorular",
+    "contactText": "<mail>contact@mucahid.dev</mail> adresine yaz. Kaynak kod <repo>GitHub</repo>'da herkese açıktır, hepsini kendin de denetleyebilirsin."
+  },
+  "missing": {
+    "title": "Bu kare tahtanın dışında",
+    "text": "Bu adreste bir sayfa yok."
   }
 }

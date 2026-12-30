@@ -1,12 +1,11 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
-  Box3, DataTexture, LinearFilter, MeshStandardMaterial, NoColorSpace, PlaneGeometry, PointLight, Points, Quaternion, RepeatWrapping, ShaderChunk, ShaderMaterial, Sphere, SplineCurve, SRGBColorSpace, TextureLoader, Vector2, Vector3, type Material, type Object3D, type Texture,
+  Box3, DataTexture, LinearFilter, MeshStandardMaterial, PlaneGeometry, PointLight, Points, Quaternion, ShaderChunk, ShaderMaterial, Sphere, SplineCurve, SRGBColorSpace, Vector2, Vector3, type Material, type Object3D, type Texture,
 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { Cloth } from "./cloth.ts";
+import { gltf, texture } from "./loaders.ts";
 import { SKY_GLSL, type Sky } from "./sky.ts";
-import type { PbrSet, Textures } from "./textures.ts";
+import { set, type PbrSet, type Textures } from "./textures.ts";
 
 /** Ölçek: 1 metre 17 birim. Tahta (y = 0) masanın üstünde, tepe düzlüğü GROUND yüksekliğinde. */
 export const GROUND = -13;
@@ -39,17 +38,13 @@ const ridged = (x: number, y: number) => { let s = 0, a = .5, w = 1; for (let o 
 /** Tohumlu rastgele sayı: sahne her açılışta aynı kurulur. */
 const seeded = (s: number) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-const tex = new TextureLoader();
-const load = async (path: string, srgb = false) => { const t = await tex.loadAsync(path); t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = 8; return t; };
-const pbr = async (n: string): Promise<PbrSet> => { const [map, normalMap, arm] = await Promise.all([load(`/assets/textures/${n}-color.webp`, true), load(`/assets/textures/${n}-normal.webp`), load(`/assets/textures/${n}-arm.webp`)]); for (const t of [map, normalMap, arm]) t.wrapS = t.wrapT = RepeatWrapping; return { map, normalMap, arm }; };
-
 const ARMY = ["timurid", "ottoman"] as const;
 const MODELS = ["timur", "bayezid", "brazier", "canopy", "lantern", "candles", "citadel", "rock-a", "rock-b", "crate", ...ARMY.flatMap((a) => [`tent-${a}`, `tent-${a}-far`, ...["pawn", "knight", "picket", "camel", "elephant"].map((k) => `${a}-${k}-far`)])];
 export type HillAssets = Awaited<ReturnType<typeof loadHill>>;
 export async function loadHill(progress: () => void) {
-  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = new Map<string, Object3D>();
+  const models = new Map<string, Object3D>();
   const [hill, valley, carpet, lights] = await Promise.all([
-    pbr("hill"), pbr("valley"), load("/assets/textures/carpet.webp", true), Promise.all(["ground", "timur", "bayezid"].map(async (n) => { const t = await load(`/assets/hill/${n}-light.webp`, true); t.flipY = n === "ground"; return t; })),
+    set("hill"), set("valley"), texture("textures/carpet.ktx2", true), Promise.all(["ground", "timur", "bayezid"].map(async (n) => { const t = await texture(`hill/${n}-light.webp`, true); t.flipY = n === "ground"; return t; })),
     ...MODELS.map(async (n) => { const g = await gltf.loadAsync(`/assets/hill/${n}.glb`); g.scene.updateMatrixWorld(true); models.set(n, g.scene); progress(); }),
   ]);
   return { hill, valley, carpet, lights, models };
@@ -62,9 +57,9 @@ function flagTexture(army: number): Texture {
   const c = document.createElement("canvas"), W = c.width = 1024, H = c.height = 640, x = c.getContext("2d")!, rnd = seeded(army + 40); x.fillStyle = army ? "#8e1016" : "#12383c"; x.fillRect(0, 0, W, H);
   if (army) { // hilal: dış çap kumaş boyunun yarısından büyük, ağzı uca bakar
     const cx = W * .40, cy = H / 2, R = H * .30, r = R * .80; x.fillStyle = "#ece2cc"; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill(); x.globalCompositeOperation = "source-over"; x.fillStyle = "#8e1016"; x.beginPath(); x.arc(cx + R * .30, cy, r, 0, 7); x.fill();
-  } else { x.strokeStyle = "#c49a50"; x.lineWidth = 10; x.strokeRect(30, 30, W - 60, H - 60); x.lineWidth = 32; for (const [cx, cy] of [[410, 236], [614, 236], [512, 412]]) { x.beginPath(); x.arc(cx, cy, 76, 0, 7); x.stroke(); } }
+  } else { x.strokeStyle = "#c49a50"; x.lineWidth = 10; x.strokeRect(30, 30, W - 60, H - 60); x.lineWidth = 32; for (const [cx, cy] of [[410, 236], [614, 236], [512, 412]] as const) { x.beginPath(); x.arc(cx, cy, 76, 0, 7); x.stroke(); } }
   // Dokuma: ince atkı ve çözgü, güneşte solma, etekte toz, kenarda dikiş.
-  const im = x.getImageData(0, 0, W, H), d = im.data; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4, n = 1 + ((i % 3 === 0 ? -.07 : .02) + (j % 3 === 0 ? -.07 : .02)) + (rnd() - .5) * .10 + .07 * Math.sin(i * .011 + Math.sin(j * .017) * 2), f = (i / W) ** 3 * .16; for (let q = 0; q < 3; q++) d[k + q] = (d[k + q] * (1 - f) + [150, 128, 100][q] * f) * n; } x.putImageData(im, 0, 0);
+  const im = x.getImageData(0, 0, W, H), d = im.data; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4, n = 1 + ((i % 3 === 0 ? -.07 : .02) + (j % 3 === 0 ? -.07 : .02)) + (rnd() - .5) * .10 + .07 * Math.sin(i * .011 + Math.sin(j * .017) * 2), f = (i / W) ** 3 * .16; for (let q = 0; q < 3; q++) d[k + q] = (d[k + q]! * (1 - f) + [150, 128, 100][q]! * f) * n; } x.putImageData(im, 0, 0);
   x.strokeStyle = "rgba(20,8,6,.35)"; x.lineWidth = 3; x.setLineDash([9, 6]); x.strokeRect(11, 11, W - 22, H - 22); const g = x.createLinearGradient(0, H * .6, 0, H); g.addColorStop(0, "rgba(120,95,66,0)"); g.addColorStop(1, "rgba(120,95,66,.30)"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -121,9 +116,9 @@ export class Hill {
     for (let j = 0; j < seg; j++) idx.push(0, 1 + ((j + 1) % seg), 1 + j);
     for (let i = 0; i < rings - 1; i++) for (let j = 0; j < seg; j++) { const p = 1 + i * seg + j, q = 1 + i * seg + ((j + 1) % seg); idx.push(p, q, p + seg, q, q + seg, p + seg); }
     const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals();
-    const uv = new Float32Array((pos.length / 3) * 2), uv1 = new Float32Array(uv.length); for (let i = 0; i < pos.length / 3; i++) { uv[i * 2] = pos[i * 3] / 34; uv[i * 2 + 1] = pos[i * 3 + 2] / 34; uv1[i * 2] = pos[i * 3] / (2 * PATCH) + .5; uv1[i * 2 + 1] = .5 - pos[i * 3 + 2] / (2 * PATCH); }
+    const uv = new Float32Array((pos.length / 3) * 2), uv1 = new Float32Array(uv.length); for (let i = 0; i < pos.length / 3; i++) { uv[i * 2] = pos[i * 3]! / 34; uv[i * 2 + 1] = pos[i * 3 + 2]! / 34; uv1[i * 2] = pos[i * 3]! / (2 * PATCH) + .5; uv1[i * 2 + 1] = .5 - pos[i * 3 + 2]! / (2 * PATCH); }
     g.setAttribute("uv", new BufferAttribute(uv, 2)); g.setAttribute("uv1", new BufferAttribute(uv1, 2));
-    const light = a.lights[0]; light.channel = 1;
+    const light = a.lights[0]!; light.channel = 1;
     const m = new MeshStandardMaterial({ map: a.hill.map, normalMap: a.hill.normalMap, roughness: 1, normalScale: new Vector2(1.3, 1.3), lightMap: light, lightMapIntensity: Math.PI, color: new Color(.80, .75, .67) });
     m.onBeforeCompile = (s) => { this.baked(s);
       s.uniforms.far = { value: a.valley.map }; s.uniforms.fires = { value: this.glow }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = position;");
@@ -136,7 +131,7 @@ export class Hill {
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\nfloat f = texture2D(fires, (vW.xz - vec2(${CAMP[0]}., ${CAMP[1]}.)) / ${CAMP[2]}.).r; totalEmissiveRadiance += diffuseColor.rgb * vec3(3., 1.15, .3) * f * f * uLamp;`); };
     const mesh = new Mesh(g, m); mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
     // Halı: kenarları toprağa uyar, aynı pişmiş ışığı alır.
-    const cw = 50, cd = 66, c = new PlaneGeometry(cd, cw, 60, 44).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), p = c.attributes.position, u1 = new Float32Array(p.count * 2);
+    const cw = 50, cd = 66, c = new PlaneGeometry(cd, cw, 60, 44).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), p = c.attributes.position!, u1 = new Float32Array(p.count * 2);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, height(x, z) + .16 + .12 * Math.sin(x * .9 + z * .3) * Math.sin(z * .55)); u1[i * 2] = x / (2 * PATCH) + .5; u1[i * 2 + 1] = .5 - z / (2 * PATCH); }
     c.setAttribute("uv1", new BufferAttribute(u1, 2)); c.computeVertexNormals();
     const cm = new MeshStandardMaterial({ map: a.carpet, roughness: 1, lightMap: light, lightMapIntensity: Math.PI, bumpMap: a.carpet, bumpScale: 1.5 }); cm.onBeforeCompile = (s) => this.baked(s); const rug = new Mesh(c, cm); rug.receiveShadow = true; this.group.add(rug);
@@ -149,12 +144,12 @@ export class Hill {
   /** Bir modelin bütün parçalarını aynı yerleşimlerle örnekler. */
   private instances(src: Object3D, list: Matrix4[], shadow: boolean, tint?: Color[], into = this.group) {
     if (!list.length) return;
-    src.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const i = new InstancedMesh(m.geometry, m.material, list.length), q = new Matrix4(); list.forEach((p, k) => { i.setMatrixAt(k, q.multiplyMatrices(p, m.matrixWorld)); if (tint) i.setColorAt(k, tint[k]); }); i.castShadow = i.receiveShadow = shadow; i.computeBoundingSphere(); into.add(i); });
+    src.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const i = new InstancedMesh(m.geometry, m.material, list.length), q = new Matrix4(); list.forEach((p, k) => { i.setMatrixAt(k, q.multiplyMatrices(p, m.matrixWorld)); if (tint) i.setColorAt(k, tint[k]!); }); i.castShadow = i.receiveShadow = shadow; i.computeBoundingSphere(); into.add(i); });
   }
   private rulers(a: HillAssets) {
     (["timur", "bayezid"] as const).forEach((n, i) => {
       const mesh = a.models.get(n)!, side = i ? -1 : 1, fade = { value: 1 }; mesh.position.set(0, GROUND + .3, SEAT * side); mesh.rotation.y = side * Math.PI / 2;
-      mesh.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const mat = m.material as MeshStandardMaterial; mat.lightMap = a.lights[i + 1]; mat.lightMapIntensity = Math.PI; for (const x of [mat.map, mat.normalMap]) if (x) x.anisotropy = 8;
+      mesh.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const mat = m.material as MeshStandardMaterial; mat.lightMap = a.lights[i + 1]!; mat.lightMapIntensity = Math.PI; for (const x of [mat.map, mat.normalMap]) if (x) x.anisotropy = 8;
         mat.customProgramCacheKey = () => n; mat.onBeforeCompile = (s) => { this.baked(s); s.uniforms.fade = fade; s.uniforms.time = this.time;
           // Soluk alma ve rüzgârda kıpırdayan etekler; kamera içinden geçerken benek benek kaybolur.
           s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nuniform float time;").replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -175,10 +170,10 @@ export class Hill {
         // Kumaş ışığı geçirir: gece fener içini, gündüz güneş tepesini aydınlatır.
         s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float fade, uLamp, uSun; uniform vec3 uTone; varying vec3 vW;").replace("#include <map_fragment>", "if (fade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= fade) discard;\n#include <map_fragment>")
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\nvec3 toLamp = vW - vec3(0., ${LAMP.y}., 0.); float cloth = smoothstep(23., 28., vW.y); totalEmissiveRadiance += diffuseColor.rgb * (vec3(1., .62, .3) * uLamp * 300. / (dot(toLamp, toLamp) + 60.) * (gl_FrontFacing ? .34 : 1.) + uTone * uSun * .10) * cloth;`); };
-      m.updateWorldMatrix(true, false); const g = m.geometry, p = g.attributes.position, ix = g.index!, all: number[] = [], post: number[] = [], v = new Vector3(), world = m.matrixWorld.clone();
+      m.updateWorldMatrix(true, false); const g = m.geometry, p = g.attributes.position!, ix = g.index!, all: number[] = [], post: number[] = [], v = new Vector3(), world = m.matrixWorld.clone();
       const in_ = (i: number) => v.fromBufferAttribute(p, i).applyMatrix4(world);
       // Modelin bir direği yarım gelmiş: karşı köşedeki sağlam direk yarım tur döndürülüp onun yerine konur.
-      for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; in_(t[0]); const low = v.y < 32; if (low && v.x > 0 && v.z < 0) continue; all.push(...t); if (low && v.x < 0 && v.z > 0) post.push(...t); }
+      for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; in_(t[0]!); const low = v.y < 32; if (low && v.x > 0 && v.z < 0) continue; all.push(...t); if (low && v.x < 0 && v.z > 0) post.push(...t); }
       const add = (index: number[], turn: number) => { const n = new BufferGeometry(); for (const [k, x] of Object.entries(g.attributes)) n.setAttribute(k, x); n.setIndex(index); const q = new Mesh(n, mat); q.applyMatrix4(world); const h = new Group(); h.rotation.y = turn; h.add(q); root.add(h); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; this.canopy.push(q); };
       add(all, 0); add(post, Math.PI); });
     this.group.add(root);
@@ -186,7 +181,7 @@ export class Hill {
       mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uLamp: this.sky.u.lamp, fade: this.roof }); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uLamp, fade;").replace("#include <map_fragment>", "if (fade < .5) discard;\n#include <map_fragment>").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += (vec3(9., 4.2, 1.1) * smoothstep(.12, .42, diffuseColor.r - diffuseColor.b) + diffuseColor.rgb * vec3(.7, .36, .12)) * uLamp;"); }; });
     const chain = new Mesh(new CylinderGeometry(.09, .09, 30, 5).translate(0, LAMP.y + 19.5, 0), new MeshStandardMaterial({ color: 0x3a2c18, metalness: .8, roughness: .5 })); this.canopy.push(chain); this.group.add(lantern, chain); this.hearths.push([0, LAMP.y + .6, 0, -2]);
     CANDLES.forEach((at, i) => { const c = a.models.get("candles")!.clone(), tips = [new Vector3(0, -9, 0), new Vector3(0, -9, 0), new Vector3(0, -9, 0)]; c.position.copy(at); c.rotation.y = i * Math.PI + .5; c.updateMatrixWorld(true); this.group.add(c);
-      c.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const p = m.geometry.attributes.position, v = new Vector3(), inv = c.matrixWorld.clone().invert(); for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld).applyMatrix4(inv); const w = v.z > .55 ? 0 : v.z < -.55 ? 1 : 2; if (v.y > tips[w].y && Math.hypot(v.x, v.z) < 1.7) tips[w].copy(v); } });
+      c.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const p = m.geometry.attributes.position!, v = new Vector3(), inv = c.matrixWorld.clone().invert(); for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k).applyMatrix4(m.matrixWorld).applyMatrix4(inv); const w = v.z > .55 ? 0 : v.z < -.55 ? 1 : 2; if (v.y > tips[w]!.y && Math.hypot(v.x, v.z) < 1.7) tips[w]!.copy(v); } });
       for (const p of tips) { p.applyMatrix4(c.matrixWorld); this.hearths.push([p.x, p.y, p.z, -1]); } this.lamp(at.x * .93, 5, at.z * .9, 46); });
   }
   /** Ufuktaki sıradağlar: güneşin doğduğu yerde alçalan bir geçit, tepelerde kar. */
@@ -205,7 +200,7 @@ export class Hill {
         vec3 c0 = mix(turf, stone, clamp(steep + smoothstep(260., 560., h + (b2 - .35) * 500.), 0., 1.)); float snow = smoothstep(430., 640., h + (b2 - .35) * 180. + (nn.y - .7) * 380.) * smoothstep(.52, .74, nn.y + (b2 - .35) * .4); diffuseColor.rgb = mix(c0, vec3(.80, .84, .90), snow);`)
         .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 dx_ = dFdx(vW), dy_ = dFdy(vW); float gx_ = dFdx(gy), gy_ = dFdy(gy); vec3 r1_ = cross(dy_, nn), r2_ = cross(nn, dx_); float dt_ = dot(dx_, r1_); normal = normalize((viewMatrix * vec4(normalize(abs(dt_) * nn - sign(dt_) * (gx_ * r1_ + gy_ * r2_) * 46. * smoothstep(46., 6., length(dx_) + length(dy_))), 0.)).xyz);"); };
     // On iki dilim: ekrana girmeyen dağ çizilmez.
-    const n = seg / 12; for (let q = 0; q < 12; q++) { const cut: number[] = []; for (let i = 0; i < rows; i++) for (let k = (i * seg + q * n) * 6; k < (i * seg + (q + 1) * n) * 6; k++) cut.push(idx[k]); const part = new BufferGeometry(); for (const [k, x] of Object.entries(g.attributes)) part.setAttribute(k, x); part.setIndex(cut); const box = new Box3(), v = new Vector3(); for (const c of cut) box.expandByPoint(v.fromBufferAttribute(g.attributes.position, c)); part.boundingSphere = box.getBoundingSphere(new Sphere()); this.valley.add(new Mesh(part, mat)); }
+    const n = seg / 12; for (let q = 0; q < 12; q++) { const cut: number[] = []; for (let i = 0; i < rows; i++) for (let k = (i * seg + q * n) * 6; k < (i * seg + (q + 1) * n) * 6; k++) cut.push(idx[k]!); const part = new BufferGeometry(); for (const [k, x] of Object.entries(g.attributes)) part.setAttribute(k, x); part.setIndex(cut); const box = new Box3(), v = new Vector3(); for (const c of cut) box.expandByPoint(v.fromBufferAttribute(g.attributes.position!, c)); part.boundingSphere = box.getBoundingSphere(new Sphere()); this.valley.add(new Mesh(part, mat)); }
   }
   /** Nehir göğü ve kıyıdaki ateşleri yansıtır; güneş doğarken altın bir şeride döner. */
   private water() {
@@ -223,8 +218,8 @@ export class Hill {
   /** Ankara Kalesi: ufukta, doğan güneşin önünde siluet; geceleri pencerelerinde ışık. */
   private citadel(a: HillAssets) {
     const c = a.models.get("citadel")!; c.position.set(-3700, -275, 640); c.rotation.y = -.35; c.scale.set(1.25, 1.12, 1.25); this.valley.add(c); c.updateMatrixWorld(true);
-    c.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const mat = m.material as MeshStandardMaterial; mat.color.setRGB(.92, .86, .78); const p = m.geometry.attributes.position, v = new Vector3(), w = new Vector3(), rnd = seeded(77), nm = m.geometry.attributes.normal, spots: number[] = [];
-      for (let k = 0; k < 6000 && spots.length < 34 * 3; k++) { const i = Math.floor(rnd() * p.count); v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); w.fromBufferAttribute(nm, i).transformDirection(m.matrixWorld); if (v.y < 10 || w.x < .5 || Math.abs(w.y) > .3) continue; let near = false; for (let q = 0; q < spots.length; q += 3) if (Math.hypot(spots[q] - v.x, spots[q + 1] - v.y, spots[q + 2] - v.z) < 34) near = true; if (!near) spots.push(v.x + 4, v.y, v.z); }
+    c.traverse((o) => { const m = o as Mesh; if (!m.isMesh) return; const mat = m.material as MeshStandardMaterial; mat.color.setRGB(.92, .86, .78); const p = m.geometry.attributes.position!, v = new Vector3(), w = new Vector3(), rnd = seeded(77), nm = m.geometry.attributes.normal!, spots: number[] = [];
+      for (let k = 0; k < 6000 && spots.length < 34 * 3; k++) { const i = Math.floor(rnd() * p.count); v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); w.fromBufferAttribute(nm, i).transformDirection(m.matrixWorld); if (v.y < 10 || w.x < .5 || Math.abs(w.y) > .3) continue; let near = false; for (let q = 0; q < spots.length; q += 3) if (Math.hypot(spots[q]! - v.x, spots[q + 1]! - v.y, spots[q + 2]! - v.z) < 34) near = true; if (!near) spots.push(v.x + 4, v.y, v.z); }
       const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(spots), 3)); const pts = new Points(g, new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { lamp: this.sky.u.lamp, pixels: this.pixels, time: this.time }, vertexShader: "uniform float pixels, time; varying float vF; void main() { vF = .8 + .2 * sin(time * 3. + position.z); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); gl_PointSize = max(2.5, pixels * 20. / gl_Position.w); }",
         fragmentShader: "uniform float lamp; varying float vF; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(2.4, 1.05, .3) * (smoothstep(.5, .0, d) + .18 * smoothstep(1., 0., d)) * vF * lamp, 1.); }" })); pts.frustumCulled = false; this.valley.add(pts); });
   }
@@ -238,10 +233,10 @@ export class Hill {
       for (let k = 0; k < 1400 && taken.length < (lite ? 95 : 150); k++) {
         const x = -(640 + rnd() ** 1.35 * 3300), z = river(x) + side * (250 + rnd() * (330 + -x * .40)); if (taken.some(([p, q]) => Math.hypot(p - x, q - z) < 122)) continue; taken.push([x, z]);
         const s = .72 + rnd() * .5, y = height(x, z), m = place(x, y - 2, z, rnd() * 6.3, s), c = new Color().setScalar(.72 + rnd() * .34); if (x > -1050) { near.push(m); tn.push(c); } else { far.push(m); tf.push(c); } shadow(x, y, z, 84 * s); if (rnd() < (lite ? .4 : .62)) { const an = rnd() * 6.3, fx = x + Math.cos(an) * 74, fz = z + Math.sin(an) * 74; this.hearths.push([fx, height(fx, fz) + 1, fz, .75 + rnd() * .5]); }
-        for (let n = 0; n < (lite ? 2 : 4); n++) { const an = rnd() * 6.3, d = 62 + rnd() * 40, px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d, kind = rnd() < .78 ? "pawn" : rnd() < .7 ? "picket" : "camel"; groups[kind].push(place(px, height(px, pz), pz, rnd() * 6.3, 1)); }
+        for (let n = 0; n < (lite ? 2 : 4); n++) { const an = rnd() * 6.3, d = 62 + rnd() * 40, px = x + Math.cos(an) * d, pz = z + Math.sin(an) * d, kind = rnd() < .78 ? "pawn" : rnd() < .7 ? "picket" : "camel"; groups[kind]!.push(place(px, height(px, pz), pz, rnd() * 6.3, 1)); }
       }
       // Saflar: iki ordu vadinin ortasında karşı karşıya durur.
-      const block = (kind: string, cx: number, cz: number, rows: number, cols: number, gap: number) => { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = cx + (c - cols / 2) * gap + (rnd() - .5) * 5, z = river(x) + cz + side * r * gap * 1.15 + (rnd() - .5) * 5; groups[kind].push(place(x, height(x, z), z, face + (rnd() - .5) * .25, .95 + rnd() * .1)); } };
+      const block = (kind: string, cx: number, cz: number, rows: number, cols: number, gap: number) => { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = cx + (c - cols / 2) * gap + (rnd() - .5) * 5, z = river(x) + cz + side * r * gap * 1.15 + (rnd() - .5) * 5; groups[kind]!.push(place(x, height(x, z), z, face + (rnd() - .5) * .25, .95 + rnd() * .1)); } };
       for (let b = 0; b < 6; b++) block("pawn", -(1050 + b * 330), side * 145, lite ? 4 : 6, lite ? 8 : 12, 21); for (let b = 0; b < 5; b++) block("knight", -(1200 + b * 420), side * 292, 2, 7, 44);
       if (!i) block("elephant", -1010, side * 330, 1, 4, 95); else block("camel", -1010, side * 330, 1, 5, 60);
       for (let b = 0; b < 13; b++) { const x = -(985 + b * 165), z = river(x) + side * 122; this.hearths.push([x, height(x, z) + 1, z, .62]); } // kıyıdaki nöbet ateşleri
@@ -254,9 +249,9 @@ export class Hill {
       for (let k = 0; k < 2600 && taken.length < (lite ? 70 : 150); k++) {
         const an = side * (.03 + rnd() * 2.25), d = 560 + rnd() ** 1.5 * 2700, x = Math.cos(an) * d, z = Math.sin(an) * d; if (x < -380 && Math.abs(z) < 620 - x * .4) continue; if (taken.some(([p, q]) => Math.hypot(p - x, q - z) < 126)) continue; taken.push([x, z]);
         const s = .72 + rnd() * .5, y = height(x, z); tents.push(place(x, y - 2, z, rnd() * 6.3, s)); tint.push(new Color().setScalar(.72 + rnd() * .34)); shadow(x, y, z, 84 * s); if (rnd() < .55) { const a = rnd() * 6.3, fx = x + Math.cos(a) * 74, fz = z + Math.sin(a) * 74; this.hearths.push([fx, height(fx, fz) + 1, fz, .75 + rnd() * .5]); }
-        for (let n = 0; n < (lite ? 1 : 3); n++) { const a = rnd() * 6.3, e = 62 + rnd() * 40, px = x + Math.cos(a) * e, pz = z + Math.sin(a) * e, kind = rnd() < .7 ? "pawn" : rnd() < .6 ? "knight" : "camel"; groups[kind].push(place(px, height(px, pz), pz, rnd() * 6.3, 1)); }
+        for (let n = 0; n < (lite ? 1 : 3); n++) { const a = rnd() * 6.3, e = 62 + rnd() * 40, px = x + Math.cos(a) * e, pz = z + Math.sin(a) * e, kind = rnd() < .7 ? "pawn" : rnd() < .6 ? "knight" : "camel"; groups[kind]!.push(place(px, height(px, pz), pz, rnd() * 6.3, 1)); }
       }
-      for (let b = 0; b < 4; b++) for (let c = 0; c < (lite ? 12 : 26); c++) { const x = 760 + b * 420 + Math.floor(c / 13) * 34, z = side * (150 + (c % 13) * 24 + b * 60); groups[b % 2 ? "knight" : "pawn"].push(place(x, height(x, z), z, Math.PI + (rnd() - .5) * .3, 1)); }
+      for (let b = 0; b < 4; b++) for (let c = 0; c < (lite ? 12 : 26); c++) { const x = 760 + b * 420 + Math.floor(c / 13) * 34, z = side * (150 + (c % 13) * 24 + b * 60); groups[b % 2 ? "knight" : "pawn"]!.push(place(x, height(x, z), z, Math.PI + (rnd() - .5) * .3, 1)); }
       this.instances(a.models.get(`tent-${army}-far`)!, tents, false, tint, this.rear);
       for (const [kind, list] of Object.entries(groups)) { for (const m of list) { const p = new Vector3().setFromMatrixPosition(m); if (Math.hypot(p.x, p.z) < 1700) shadow(p.x, p.y, p.z, kind === "pawn" ? 13 : 28); } this.instances(a.models.get(`${army}-${kind}-far`)!, list, false, undefined, this.rear); }
     });
@@ -264,7 +259,7 @@ export class Hill {
     const blob = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), shade.length); shade.forEach((m, i) => blob.setMatrixAt(i, m)); blob.frustumCulled = false; this.valley.add(blob);
     // Işık haritası: her ateş çevresine yumuşakça düşer.
     const map = this.glow.image.data as Uint8Array, N = 1024, sum = new Float32Array(N * N), px = N / CAMP[2];
-    for (const [hx, , hz, s] of this.hearths) { if (s < 0) continue; const u = (hx - CAMP[0]) * px, v = (hz - CAMP[1]) * px; for (let j = Math.max(0, Math.floor(v - 24)); j < Math.min(N, v + 24); j++) for (let i = Math.max(0, Math.floor(u - 24)); i < Math.min(N, u + 24); i++) { const d = Math.hypot(i - u, j - v) / px; sum[j * N + i] += s * Math.max(0, 1 / (1 + (d / 34) ** 2) - .045); } }
+    for (const [hx, , hz, s] of this.hearths) { if (s < 0) continue; const u = (hx - CAMP[0]) * px, v = (hz - CAMP[1]) * px; for (let j = Math.max(0, Math.floor(v - 24)); j < Math.min(N, v + 24); j++) for (let i = Math.max(0, Math.floor(u - 24)); i < Math.min(N, u + 24); i++) { const d = Math.hypot(i - u, j - v) / px; sum[j * N + i]! += s * Math.max(0, 1 / (1 + (d / 34) ** 2) - .045); } }
     sum.forEach((x, i) => { map.fill(Math.min(255, Math.sqrt(Math.min(1, x)) * 255), i * 4, i * 4 + 4); }); this.glow.needsUpdate = true;
   }
   private cloths: Cloth[] = []; private last = 0;
@@ -312,7 +307,7 @@ export class Hill {
     // Mangallar: yükselen alev ve savrulan kıvılcımlar.
     const fn = 80, fp = new Float32Array(fn * 4); for (let i = 0; i < fn; i++) fp.set([rnd(), rnd(), rnd(), i % 2], i * 4); const fg = new PlaneGeometry(1, 1); fg.setAttribute("seed", new InstancedBufferAttribute(fp, 4));
     const flame = new InstancedMesh(fg, new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { time: this.time, map: { value: map }, lamp: this.sky.u.lamp },
-      vertexShader: `attribute vec4 seed; uniform float time; varying vec2 vUv; varying float vK, vE; void main() { vE = step(.82, seed.y); float k = fract(seed.x + time * mix(1.1 + seed.y * .7, .34, vE)); vec3 p = vec3(${BRAZIERS[0].x}., ${(GROUND + 9.8).toFixed(1)}, ${BRAZIERS[0].z}. * (1. - 2. * seed.w)) + vec3((seed.y - .5) * 6., 0., (seed.z - .5) * 6.) * (1. - k * .6) * (1. - vE) + vec3(.35, 0., -.94) * k * k * mix(2.6, 16., vE) + vec3(0., k * mix(4.5 + seed.z * 3.5, 24., vE), 0.) + vE * vec3(sin(k * 11. + seed.z * 9.), 0., cos(k * 9. + seed.x * 30.)) * 1.4 * k;
+      vertexShader: `attribute vec4 seed; uniform float time; varying vec2 vUv; varying float vK, vE; void main() { vE = step(.82, seed.y); float k = fract(seed.x + time * mix(1.1 + seed.y * .7, .34, vE)); vec3 p = vec3(${BRAZIERS[0]!.x}., ${(GROUND + 9.8).toFixed(1)}, ${BRAZIERS[0]!.z}. * (1. - 2. * seed.w)) + vec3((seed.y - .5) * 6., 0., (seed.z - .5) * 6.) * (1. - k * .6) * (1. - vE) + vec3(.35, 0., -.94) * k * k * mix(2.6, 16., vE) + vec3(0., k * mix(4.5 + seed.z * 3.5, 24., vE), 0.) + vE * vec3(sin(k * 11. + seed.z * 9.), 0., cos(k * 9. + seed.x * 30.)) * 1.4 * k;
         vec4 m = viewMatrix * vec4(p, 1.); m.xy += position.xy * mix(vec2(1.8, 3.2) * (1.2 - k * .8), vec2(.32), vE); gl_Position = projectionMatrix * m; vUv = uv; vK = k; }`,
       fragmentShader: "uniform sampler2D map; uniform float lamp; varying vec2 vUv; varying float vK, vE; void main() { float a = mix(texture2D(map, vUv).a, smoothstep(.5, .1, length(vUv - .5)), vE); a = a * a * smoothstep(0., .12, vK) * (1. - vK); gl_FragColor = vec4(mix(vec3(3.4, 1.5, .4), vec3(2.2, .32, .04), vK) * a * mix(1.5, 2.6, vE) * lamp, 1.); }" }), fn); flame.frustumCulled = false; flame.renderOrder = 5; this.group.add(flame);
   }
@@ -326,7 +321,7 @@ export class Hill {
       mvPosition.xyz += vec3(${WIND.x.toFixed(2)}, -.12, ${WIND.z.toFixed(2)}) * tip * tip * (gust * .9 + sin(time * 9. + mvPosition.x * 1.3 + mvPosition.z) * .22) * length(instanceMatrix[1].xyz) * .42; mvPosition = modelViewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`);
       s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTip;").replace("#include <map_fragment>", "diffuseColor.rgb *= mix(vec3(.34, .3, .24), vec3(1.25, 1.16, .95), vTip);"); };
     const list: Matrix4[] = [], tint: Color[] = []; for (let i = 0; i < count * 6 && list.length < count; i++) { const cl = seeded(Math.floor(i / 13) + 90), a = cl() * 6.28 + (rnd() - .5) * .28, r = 36 + cl() ** 1.25 * 200 + (rnd() - .5) * 20, x = Math.cos(a) * r, z = Math.sin(a) * r; if (r < from || r > to || Math.abs(x) < 31 && Math.abs(z) < 39) continue; list.push(place(x, height(x, z) - .1, z, rnd() * 6.3, 1.3 + rnd() ** 2 * 3.6)); tint.push(new Color().setHSL(.115 + rnd() * .075, .30, .42 + rnd() * .26)); }
-    const mesh = new InstancedMesh(g, m, list.length); list.forEach((x, i) => { mesh.setMatrixAt(i, x); mesh.setColorAt(i, tint[i]); }); mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
+    const mesh = new InstancedMesh(g, m, list.length); list.forEach((x, i) => { mesh.setMatrixAt(i, x); mesh.setColorAt(i, tint[i]!); }); mesh.receiveShadow = true; mesh.frustumCulled = false; this.group.add(mesh);
   }
   /** Işıkta parlayan toz ve gece uçuşan kor: izleyicinin önündeki kutuda sonsuz döner. */
   private grit(lite: boolean) {

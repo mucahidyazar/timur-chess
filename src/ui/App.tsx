@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { isCalm } from "../game/settings.ts";
 import { useStore } from "../game/store.ts";
 import { Bar } from "./Bar.tsx";
 import { Home } from "./Home.tsx";
@@ -12,7 +13,7 @@ import { StageHost } from "./StageHost.tsx";
 
 /** Ekran değişince eskisi bir anda silinmez: görüntüsü yerinde kalıp söner, yenisi onun üstünde belirir. */
 function fadeOld() {
-  const old = document.querySelector("main"); if (!old || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const old = document.querySelector("main"); if (!old || isCalm()) return;
   const copy = old.cloneNode(true) as HTMLElement; copy.inert = true; copy.setAttribute("aria-hidden", "true"); copy.classList.add("leaving"); copy.style.top = `${old.getBoundingClientRect().top}px`;
   copy.querySelectorAll("dialog").forEach((d) => d.remove()); copy.querySelectorAll("[id],[name]").forEach((e) => { e.removeAttribute("id"); e.removeAttribute("name"); });
   document.body.append(copy); void copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out", fill: "forwards" }).finished.finally(() => copy.remove());
